@@ -72,6 +72,9 @@ export const sound={
  playCarExit(){tone(notes[5],.12);tone(notes[7],.12);noise(.45,900,.08,.08);haptic('celebrate');},
  playHaptic(pattern:HapticPattern|number|number[]='tick'){haptic(typeof pattern==='string'?pattern:Array.isArray(pattern)?'combo':'tick');},
  playError(){tone(notes[0]/2,.1,0,.09);noise(.035,500,.04);haptic('sad');},
+ // Word Wheel: a star earned for a word that is not on the board, and the shimmer for a golden one.
+ playStar(){tone(notes[8],.08,0,.075);tone(notes[9],.17,.07,.075);haptic('land');},
+ playGold(){[5,7,9,10].forEach((n,i)=>tone(notes[n],.3,i*.06,.085));noise(.4,5200,.035,.2);haptic('celebrate');},
  playVictory(){[5,7,8,10].forEach((n,i)=>tone(notes[n],.25,i*.1));haptic('celebrate');},
  playUnstoppable(){this.playVictory();}
 };

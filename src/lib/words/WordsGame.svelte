@@ -4,12 +4,14 @@
 	import { page } from '$app/state';
 	import { levelTransition } from '#lib/components/level-transition';
 	import PlayHeader from '#lib/components/PlayHeader.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import RoundControl from '#lib/components/RoundControl.svelte';
 	import WinCard from '#lib/components/WinCard.svelte';
 	import { saveProgress, readHints, saveHints, type StoredWordsLevel } from '#lib/level-library';
 	import { sound } from '#lib/sound';
 	import { haptic } from '#lib/haptics';
 	import { WORDS } from './words';
+	import { readStars, saveStars, goldWords, HINT_COST, BONUS_STARS, GOLD_STARS } from './stars';
 
 	let { levels, initialLevelId = 1, difficulty = 'easy', onBack }: {
 		levels: StoredWordsLevel[]; initialLevelId?: number; difficulty?: 'easy' | 'medium' | 'hard' | 'extra_hard'; onBack: () => void;
@@ -23,7 +25,9 @@
 	let picked = $state<number[]>([]);     // wheel positions in the order they were traced
 	let found = $state<string[]>([]);      // words already on the board
 	let shown = $state<string[]>([]);      // single letters a hint has given away, as "row,col"
-	let guesses = $state(0), hints = $state(3), shake = $state(false), aside = $state('');
+	let bonus = $state<string[]>([]);       // words that were real but had no home on the board
+	let guesses = $state(0), hints = $state(3), shake = $state(false), aside = $state(''), wrong = $state(false);
+	let stars = $state(0), earned = $state(0);
 	const word = $derived(picked.map(i => wheel[i]).join(''));
 	const won = $derived(!!level && found.length === level.slots.length);
 
@@ -42,10 +46,13 @@
 		return [...map].map(([key, cell]) => { const [row, col] = key.split(',').map(Number); return { key, row, col, ...cell }; });
 	});
 	const open = $derived(level ? level.slots.filter(s => !found.includes(s.word)) : []);
+	// The hard words on this board, shown in gold and worth more.
+	const gold = $derived(goldWords(level?.slots.map(s => s.word) ?? []));
 
-	function reset() { picked = []; found = []; shown = []; guesses = 0; aside = ''; wheel = [...(level?.letters ?? '')]; }
+	function reset() { picked = []; found = []; shown = []; bonus = []; guesses = 0; earned = 0; aside = ''; wheel = [...(level?.letters ?? '')]; }
 	$effect(() => { if (level) reset(); });
-	$effect(() => { hints = readHints('words'); });
+	$effect(() => { hints = readHints('words'); stars = readStars(); });
+	function award(n: number) { earned += n; stars += n; saveStars(stars); }
 
 	// Tracing: a finger dragged across the wheel picks up each letter it touches, and backing onto the letter before
 	// drops the last one. A letter already picked up cannot be used twice. Letters can also be tapped one at a time —
@@ -102,16 +109,23 @@
 		guesses++;
 		if (open.some(s => s.word === guess)) {
 			found = [...found, guess];
-			aside = '';
-			sound.playBoltComplete(); haptic('land');
+			if (gold.has(guess)) { award(GOLD_STARS); aside = `Golden word! +${GOLD_STARS} stars`; sound.playGold(); }
+			else { aside = ''; sound.playBoltComplete(); haptic('land'); }
 			if (found.length === level.slots.length) finish();
 			return;
 		}
 		if (found.includes(guess)) { aside = 'Found that one already'; return; }
-		// A real word the board has no room for still deserves a nod rather than a buzz.
-		if (WORDS.has(guess)) { aside = `${guess.toUpperCase()} is a word — just not on this board`; sound.playTap(); return; }
-		aside = ''; sound.playError();
-		shake = true; setTimeout(() => shake = false, 420);
+		// A real word the board has no room for earns a star instead — once each.
+		if (WORDS.has(guess)) {
+			if (bonus.includes(guess)) { aside = `${guess.toUpperCase()} already earned its star`; sound.playTap(); return; }
+			bonus = [...bonus, guess]; award(BONUS_STARS);
+			aside = `${guess.toUpperCase()} isn't on the board — +${BONUS_STARS} star`;
+			sound.playStar(); return;
+		}
+		aside = `${guess.toUpperCase()} isn't a word`;
+		sound.playError();
+		shake = true; wrong = true;
+		setTimeout(() => { shake = false; wrong = false; }, 700);
 	}
 	function finish() {
 		sound.playVictory();
@@ -130,12 +144,16 @@
 		}
 		picked = [];
 	}
+	// Three hints a level are free; after that a hint costs stars, which is what the stars are for.
+	const canHint = $derived(hints > 0 || stars >= HINT_COST);
 	function hint() {
-		if (won || hints <= 0) { sound.playError(); return; }
+		if (won || !canHint) { sound.playError(); return; }
 		const hidden = cells.filter(c => !c.words.some(w => found.includes(w)) && !shown.includes(c.key));
 		if (!hidden.length) { sound.playError(); return; }
 		shown = [...shown, hidden[Math.floor(Math.random() * hidden.length)].key];
-		hints--; saveHints('words', hints); guesses++; sound.playTap();
+		if (hints > 0) { hints--; saveHints('words', hints); sound.playTap(); }
+		else { stars -= HINT_COST; saveStars(stars); sound.playStar(); }
+		guesses++;
 	}
 	function restart() { sound.playTap(); reset(); }
 	function nextLevel() {
@@ -166,16 +184,20 @@
 		<div class="word-grid" style={`--cols:${level?.cols ?? 1};--rows:${level?.rows ?? 1}`} aria-label={`${found.length} of ${level?.slots.length} words found`}>
 			{#each cells as cell (cell.key)}
 				{@const open_ = !cell.words.some(w => found.includes(w))}
-				<div class="cell" class:filled={!open_} class:hinted={open_ && shown.includes(cell.key)} style:grid-area={`${cell.row + 1}/${cell.col + 1}`}>
+				{@const isGold = cell.words.some(w => gold.has(w))}
+				<div class="cell" class:filled={!open_} class:gold={isGold && !open_} class:gold-open={isGold && open_}
+					class:hinted={open_ && shown.includes(cell.key)} style:grid-area={`${cell.row + 1}/${cell.col + 1}`}>
 					{#if !open_ || shown.includes(cell.key)}<span>{cell.letter.toUpperCase()}</span>{/if}
 				</div>
 			{/each}
 		</div>
-		{#if aside}<p class="field-tip" aria-live="polite">{aside}</p>{/if}
+		{#if aside}<p class="field-tip" class:bad={wrong} aria-live="polite">{aside}</p>{/if}
+		<p class="star-count" aria-label={`${stars} stars saved`}><Icon name="star" size={16}/>{stars}</p>
 	</main>
 
 	<div class="wheel-area">
-		{#if word}<button class="traced" onclick={() => { picked = []; tapping = false; sound.playTap(); }} aria-label={`Clear ${word.toUpperCase()}`}>{word.toUpperCase()}</button>{/if}
+		<!-- Tapped letters need a way in: the word itself is the button. Pressing the bare middle of the wheel clears it. -->
+		{#if word}<button class="traced" onclick={submit} aria-label={`Try ${word.toUpperCase()}`}>{word.toUpperCase()}</button>{/if}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div class="wheel" class:shake bind:this={wheelEl} onpointerdown={startTrace} onpointermove={moveTrace} onpointerup={endTrace} onpointercancel={endTrace} onlostpointercapture={endTrace}>
 			{#if trace}<svg class="trace" viewBox="0 0 100 100" aria-hidden="true"><polyline points={trace}/></svg>{/if}
@@ -188,14 +210,20 @@
 
 	<footer class="play-controls">
 		<RoundControl icon="shuffle" label="Mix" disabled={won} ariaLabel="Mix the letters up" onclick={shuffle}/>
-		<RoundControl icon="lightbulb" label="Hint" skin="grape" badge={hints} disabled={won || hints <= 0} ariaLabel={`Show a letter, ${hints} left`} onclick={hint}/>
+		<RoundControl icon="lightbulb" label={hints > 0 ? 'Hint' : `${HINT_COST} stars`} skin="grape" badge={hints || undefined} disabled={won || !canHint}
+			ariaLabel={hints > 0 ? `Show a letter, ${hints} left` : `Show a letter for ${HINT_COST} stars, ${stars} saved`} onclick={hint}/>
 	</footer>
 
-	{#if won}<WinCard moves={guesses} best={level.slots.length} noun="guesses" last={currentLevelId === levels.length} onNext={nextLevel} onReplay={restart}/>{/if}
+	{#if won}<WinCard moves={guesses} best={level.slots.length} noun="guesses" extra={earned ? `+${earned} ${earned === 1 ? 'star' : 'stars'}` : ''}
+		last={currentLevelId === levels.length} onNext={nextLevel} onReplay={restart}/>{/if}
 </div>
 
 <style>
 	.words-screen{background:#e9e2ff;touch-action:none}
+	.star-count{position:absolute;top:4px;right:12px;display:flex;align-items:center;gap:4px;margin:0;padding:2px 10px 2px 7px;
+		border:2px solid var(--ink);border-radius:99px;background:linear-gradient(#ffd56b,#f5a623);
+		font-family:'Luckiest Guy',cursive;font-size:15px;color:var(--ink)}
+	.words-screen :global(.field-tip.bad){color:#a3261f}
 	/* The board is sized from the space it has: whichever of width, height or 54px gives the smaller square cell. */
 	.words-field{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 16px;position:relative;container-type:size}
 	.word-grid{--cell:min(calc((100cqw - (var(--cols) - 1) * 5px) / var(--cols)),calc((100cqh - (var(--rows) - 1) * 5px) / var(--rows)),54px);
@@ -204,6 +232,9 @@
 		font-family:'Luckiest Guy',cursive;font-size:calc(var(--cell) * .56);line-height:1;color:var(--ink)}
 	.cell.filled{background:linear-gradient(var(--mint-top),var(--mint-bottom));box-shadow:0 3px 0 var(--mint-lip);animation:cell-in 300ms cubic-bezier(.22,1,.36,1)}
 	.cell.hinted span{color:var(--ink-soft);opacity:.6}
+	/* The hard words: a touch of gold while they wait, properly gold once they land. */
+	.cell.gold-open{background:#fff6de;border-color:#a8781a}
+	.cell.gold{background:linear-gradient(#ffd56b,#f5a623);box-shadow:0 3px 0 #a8781a;animation:cell-in 300ms cubic-bezier(.22,1,.36,1)}
 	.cell span{display:block;padding-top:.12em}
 	@keyframes cell-in{0%{transform:scale(.6) rotate(-8deg)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 
