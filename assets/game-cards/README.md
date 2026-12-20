@@ -1,6 +1,6 @@
 # Pocket arcade cover artwork
 
-Seven original illustrated game covers, generated with the built-in ImageGen tool for the arcade library. The exact prompts are saved beside the original images as `<game>-prompt-v1.txt`.
+Eight original illustrated game covers, generated for the arcade library with the built-in ImageGen tool, and Google Flow for Word Wheel. The exact prompts are saved beside the original images as `<game>-prompt-v1.txt`.
 
 ## Art direction
 
@@ -9,6 +9,7 @@ A cohesive family of polished 3D illustrations: expressive chibi proportions, ro
 | Game | Cover story | Colour direction |
 | --- | --- | --- |
 | Sound It Out | A child discovers the word cat with letter tiles | Grape, cream, and golden yellow |
+| Word Wheel | A wooden letter wheel mid-trace beside a crossword of tiles | Grape, mint, and warm cream |
 | Garage | Dad works on a red motorcycle in a sunny workshop | Sky blue, red, and warm cream |
 | Hoops | Dad dribbles toward the viewer on a park basketball court | Sunset coral, amber, and teal |
 | Pocket Farm | Mum carries a colourful harvest through her little farm | Jade, butter yellow, and coral |
