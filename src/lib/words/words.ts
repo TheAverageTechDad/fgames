@@ -137,6 +137,25 @@ const KEY7 =
 	'stadium station stomach sunrise teacher thunder tonight toolbox tractor trailer trumpet tugboat turtles unicorn ' +
 	'uniform village volcano waffles walnuts weather wedding weekend whisker windows yoghurt';
 
+// Words that never appear on a board but are real all the same, so spelling one earns its star instead of a telling
+// off. Picked by hand from the system dictionary (which is a 1913 Webster's, full of words no child should be told
+// are words) and kept to the common, kind ones. Checked word by word in words.test.ts.
+const EXTRA =
+	'act add ado age ago aha aid ail aim air all amp and any apt arc are ark asp awe aye baa bid big boa bob boo ' +
+	'bop bow can cob coo cop coy cud cue dab die din dub duo dye eel ego eke elm emu eon era err ewe fad fee fir ' +
+	'foe gal gel gnu got gut hem her hew hoe hue imp ion ire irk its jot keg kin lag lax led lob may mew mid mow ' +
+	'nab nag nay nip nor nub nun oaf ode oft ohm opt orc ore owe par pat pep pip pro pry pug pun ray ref rev roe rue ' +
+	'rut rye sag sap sin soy spa sty sub sue sup tab tad tee the tic tot ugh vat vie wad wee wit woo wow wry yam ' +
+	'yap yen yep yip ache aged aide airy akin alas aloe alms also amen amid ante anti arch area arid arms army atom ' +
+	'atop auto awry bail bait bald bale balm barb bare bark bask bond boom bout brag bran bray bred brig brow ' +
+	'cent cite clan clod clot cone cope core coop crag cram cure cyan dale damp dare deal deny dose doze drew ' +
+	'dual ease eats edge epic etch fair fame fare fate fear feat fend fore fort fowl glee glen gnat heir helm ' +
+	'herb hers hire icon idle idly idol inks isle itch item lain lair lame lisp lobe lord lure maid mane mesh ' +
+	'mime mire mite moat mode mute newt node nosy noun numb oath oboe odor ogre pace pane pant peek peer ping plea ' +
+	'plod plow poet poke pole pore pout prey prod puck raid reap redo reed rein rely rite sage sale skid slab slop ' +
+	'snip soar soda soot sown span spur stub tack tarp tart teal tint tote trek trio trod tuba typo unto urge user ' +
+	'veal wade ward wart wary whir whoa wisp wren yoke';
+
 const board = BOARD.split(' ');
 /** Every word the board may hold, for a quick "is that a word?" check. */
 export const WORDS = new Set(board);
@@ -145,6 +164,10 @@ export const KEYS: Record<number, string[]> = { 4: board.filter(w => w.length ==
 
 /** The letters of `word` as counts, for asking whether one word fits inside another's letters. */
 export const tally = (word: string) => { const t: Record<string, number> = {}; for (const c of word) t[c] = (t[c] ?? 0) + 1; return t; };
+
+/** Every word Word Wheel accepts: the board words plus the extras. */
+const ALL = new Set([...board, ...EXTRA.split(' ')]);
+export const isWord = (word: string) => ALL.has(word);
 
 /** Board words that can be spelled from `letters`, each letter used at most as often as it appears. */
 export function subWords(letters: string) {

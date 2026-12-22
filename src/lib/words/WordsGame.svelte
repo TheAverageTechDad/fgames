@@ -10,7 +10,7 @@
 	import { saveProgress, readHints, saveHints, type StoredWordsLevel } from '#lib/level-library';
 	import { sound } from '#lib/sound';
 	import { haptic } from '#lib/haptics';
-	import { WORDS } from './words';
+	import { isWord } from './words';
 	import { readStars, saveStars, goldWords, HINT_COST, BONUS_STARS, GOLD_STARS } from './stars';
 
 	let { levels, initialLevelId = 1, difficulty = 'easy', onBack }: {
@@ -116,7 +116,7 @@
 		}
 		if (found.includes(guess)) { aside = 'Found that one already'; return; }
 		// A real word the board has no room for earns a star instead — once each.
-		if (WORDS.has(guess)) {
+		if (isWord(guess)) {
 			if (bonus.includes(guess)) { aside = `${guess.toUpperCase()} already earned its star`; sound.playTap(); return; }
 			bonus = [...bonus, guess]; award(BONUS_STARS);
 			aside = `${guess.toUpperCase()} isn't on the board — +${BONUS_STARS} star`;

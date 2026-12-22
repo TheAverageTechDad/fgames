@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getWordsLevel, type Difficulty, type WordsLevel } from './generator';
-import { tally, WORDS } from './words';
+import { isWord, tally, WORDS } from './words';
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'extra_hard'];
 // Everything the generator can hand out, so a bad board cannot slip through on a seed nobody looked at.
@@ -75,8 +75,9 @@ describe('Word Wheel levels', () => {
 		expect(getWordsLevel(7, 'hard')).toEqual(getWordsLevel(7, 'hard'));
 	});
 
-	it('keeps anything unkind off the board', () => {
-		const banned = ['ass', 'tit', 'fag', 'cock', 'dick', 'piss', 'shit', 'crap', 'damn', 'gun', 'kill', 'dead', 'wine', 'beer'];
-		for (const word of banned) expect(WORDS.has(word), word).toBe(false);
+	it('keeps anything unkind out of the game', () => {
+		const banned = ['ass', 'tit', 'fag', 'cock', 'dick', 'piss', 'shit', 'crap', 'damn', 'gun', 'kill', 'dead', 'wine', 'beer', 'hate', 'liar', 'brat'];
+		// Not on a board, and not worth a star either.
+		for (const word of banned) expect(WORDS.has(word) || isWord(word), word).toBe(false);
 	});
 });
