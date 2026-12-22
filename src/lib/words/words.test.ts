@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { getWordsLevel, type Difficulty, type WordsLevel } from './generator';
+import easy from '../../../static/levels/words/easy.json';
+import extraHard from '../../../static/levels/words/extra_hard.json';
+import hard from '../../../static/levels/words/hard.json';
+import medium from '../../../static/levels/words/medium.json';
+import { meaning } from './definitions';
 import { isWord, tally, WORDS } from './words';
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'extra_hard'];
@@ -73,6 +78,11 @@ describe('Word Wheel levels', () => {
 
 	it('gives the same board for the same seed', () => {
 		expect(getWordsLevel(7, 'hard')).toEqual(getWordsLevel(7, 'hard'));
+	});
+
+	it('has a meaning for every word a shipped board holds', () => {
+		for (const shipped of [easy, medium, hard, extraHard])
+			for (const level of shipped) for (const { word } of level.slots) expect(meaning(word), word).not.toBe('');
 	});
 
 	it('keeps anything unkind out of the game', () => {

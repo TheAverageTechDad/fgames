@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { levelTransition } from '#lib/components/level-transition';
+	import { modal } from '#lib/components/modal';
 	import PlayHeader from '#lib/components/PlayHeader.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import RoundControl from '#lib/components/RoundControl.svelte';
@@ -28,6 +29,11 @@
 	let bonus = $state<string[]>([]);       // words that were real but had no home on the board
 	let guesses = $state(0), hints = $state(3), shake = $state(false), aside = $state(''), wrong = $state(false);
 	let stars = $state(0), earned = $state(0);
+	// What a word means, for the card a child gets by tapping a word they have found. The meanings are a chunk of
+	// their own, fetched once the game is open so they never hold up the first board.
+	let meaning = $state<((word: string) => string) | null>(null);
+	let defining = $state<string[]>([]);
+	$effect(() => { void import('./definitions').then(m => meaning = m.meaning); });
 	const word = $derived(picked.map(i => wheel[i]).join(''));
 	const won = $derived(!!level && found.length === level.slots.length);
 
@@ -49,7 +55,7 @@
 	// The hard words on this board, shown in gold and worth more.
 	const gold = $derived(goldWords(level?.slots.map(s => s.word) ?? []));
 
-	function reset() { picked = []; found = []; shown = []; bonus = []; guesses = 0; earned = 0; aside = ''; wheel = [...(level?.letters ?? '')]; }
+	function reset() { picked = []; found = []; shown = []; bonus = []; defining = []; guesses = 0; earned = 0; aside = ''; wheel = [...(level?.letters ?? '')]; }
 	$effect(() => { if (level) reset(); });
 	$effect(() => { hints = readHints('words'); stars = readStars(); });
 	function award(n: number) { earned += n; stars += n; saveStars(stars); }
@@ -185,10 +191,13 @@
 			{#each cells as cell (cell.key)}
 				{@const open_ = !cell.words.some(w => found.includes(w))}
 				{@const isGold = cell.words.some(w => gold.has(w))}
-				<div class="cell" class:filled={!open_} class:gold={isGold && !open_} class:gold-open={isGold && open_}
-					class:hinted={open_ && shown.includes(cell.key)} style:grid-area={`${cell.row + 1}/${cell.col + 1}`}>
+				{@const here = cell.words.filter(w => found.includes(w))}
+				<button class="cell" class:filled={!open_} class:gold={isGold && !open_} class:gold-open={isGold && open_}
+					class:hinted={open_ && shown.includes(cell.key)} style:grid-area={`${cell.row + 1}/${cell.col + 1}`}
+					disabled={open_} onclick={() => { defining = here; sound.playTap(); }}
+					aria-label={here.length ? `${here.join(' and ')} — what does it mean?` : 'Empty square'}>
 					{#if !open_ || shown.includes(cell.key)}<span>{cell.letter.toUpperCase()}</span>{/if}
-				</div>
+				</button>
 			{/each}
 		</div>
 		{#if aside}<p class="field-tip" class:bad={wrong} aria-live="polite">{aside}</p>{/if}
@@ -214,6 +223,19 @@
 			ariaLabel={hints > 0 ? `Show a letter, ${hints} left` : `Show a letter for ${HINT_COST} stars, ${stars} saved`} onclick={hint}/>
 	</footer>
 
+	<!-- Tapping a word you have found says what it means, which is half the point of a word game. -->
+	{#if defining.length}
+		<div class="modal-overlay" role="presentation">
+			<div use:modal={() => defining = []} class="toy-card modal-card meaning-card" role="dialog" aria-modal="true" aria-label="What the word means" tabindex="-1">
+				{#each defining as entry (entry)}
+					<h2>{entry.toUpperCase()}</h2>
+					<p>{meaning?.(entry) || 'A word on this board.'}</p>
+				{/each}
+				<button class="toy-button coral" onclick={() => { defining = []; sound.playTap(); }}>Got it</button>
+			</div>
+		</div>
+	{/if}
+
 	{#if won}<WinCard moves={guesses} best={level.slots.length} noun="guesses" extra={earned ? `+${earned} ${earned === 1 ? 'star' : 'stars'}` : ''}
 		last={currentLevelId === levels.length} onNext={nextLevel} onReplay={restart}/>{/if}
 </div>
@@ -228,8 +250,13 @@
 	.words-field{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 16px;position:relative;container-type:size}
 	.word-grid{--cell:min(calc((100cqw - (var(--cols) - 1) * 5px) / var(--cols)),calc((100cqh - (var(--rows) - 1) * 5px) / var(--rows)),54px);
 		display:grid;grid-template-columns:repeat(var(--cols),var(--cell));grid-template-rows:repeat(var(--rows),var(--cell));gap:5px}
-	.cell{display:grid;place-items:center;border:3px solid var(--ink);border-radius:11px;background:var(--cream);box-shadow:0 3px 0 #241b3a26;
+	.cell{display:grid;place-items:center;padding:0;border:3px solid var(--ink);border-radius:11px;background:var(--cream);box-shadow:0 3px 0 #241b3a26;
 		font-family:'Luckiest Guy',cursive;font-size:calc(var(--cell) * .56);line-height:1;color:var(--ink)}
+	.cell:disabled{cursor:default}
+	.meaning-card{gap:14px;align-items:center;text-align:center;animation:win-enter 280ms cubic-bezier(.22,1,.36,1)}
+	.meaning-card h2{margin:0;font-size:28px;letter-spacing:.04em}
+	.meaning-card p{margin:0;font-size:17px;line-height:1.35;color:var(--ink-soft)}
+	.meaning-card .toy-button{width:100%}
 	.cell.filled{background:linear-gradient(var(--mint-top),var(--mint-bottom));box-shadow:0 3px 0 var(--mint-lip);animation:cell-in 300ms cubic-bezier(.22,1,.36,1)}
 	.cell.hinted span{color:var(--ink-soft);opacity:.6}
 	/* The hard words: a touch of gold while they wait, properly gold once they land. */
