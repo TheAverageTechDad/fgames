@@ -1,5 +1,6 @@
 <script lang="ts">
 	import confetti from 'canvas-confetti';
+	import { fade } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { levelTransition } from '#lib/components/level-transition';
@@ -28,6 +29,8 @@
 	let shown = $state<string[]>([]);      // single letters a hint has given away, as "row,col"
 	let bonus = $state<string[]>([]);       // words that were real but had no home on the board
 	let guesses = $state(0), hints = $state(3), shake = $state(false), aside = $state(''), wrong = $state(false);
+	// The message sits over the bottom of the board, so it clears itself rather than waiting for the next touch.
+	$effect(() => { if (!aside) return; const t = setTimeout(() => aside = '', 2000); return () => clearTimeout(t); });
 	let stars = $state(0), earned = $state(0);
 	// What a word means, for the card a child gets by tapping a word they have found. The meanings are a chunk of
 	// their own, fetched once the game is open so they never hold up the first board.
@@ -200,7 +203,7 @@
 				</button>
 			{/each}
 		</div>
-		{#if aside}<p class="field-tip" class:bad={wrong} aria-live="polite">{aside}</p>{/if}
+		{#if aside}<p class="field-tip" class:bad={wrong} aria-live="polite" transition:fade={{ duration: 250 }}>{aside}</p>{/if}
 	</main>
 
 	<div class="wheel-area">
