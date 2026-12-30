@@ -201,7 +201,6 @@
 			{/each}
 		</div>
 		{#if aside}<p class="field-tip" class:bad={wrong} aria-live="polite">{aside}</p>{/if}
-		<p class="star-count" aria-label={`${stars} stars saved`}><Icon name="star" size={16}/>{stars}</p>
 	</main>
 
 	<div class="wheel-area">
@@ -219,6 +218,7 @@
 
 	<footer class="play-controls">
 		<RoundControl icon="shuffle" label="Mix" disabled={won} ariaLabel="Mix the letters up" onclick={shuffle}/>
+		<p class="star-count" aria-label={`${stars} stars saved`}><Icon name="star" size={16}/>{stars}</p>
 		<RoundControl icon="lightbulb" label={hints > 0 ? 'Hint' : `${HINT_COST} stars`} skin="grape" badge={hints || undefined} disabled={won || !canHint}
 			ariaLabel={hints > 0 ? `Show a letter, ${hints} left` : `Show a letter for ${HINT_COST} stars, ${stars} saved`} onclick={hint}/>
 	</footer>
@@ -242,7 +242,7 @@
 
 <style>
 	.words-screen{background:#e9e2ff;touch-action:none}
-	.star-count{position:absolute;top:4px;right:12px;display:flex;align-items:center;gap:4px;margin:0;padding:2px 10px 2px 7px;
+	.star-count{display:flex;align-items:center;align-self:center;gap:4px;margin:0;padding:2px 10px 2px 7px;
 		border:2px solid var(--ink);border-radius:99px;background:linear-gradient(#ffd56b,#f5a623);
 		font-family:'Luckiest Guy',cursive;font-size:15px;color:var(--ink)}
 	.words-screen :global(.field-tip.bad){color:#a3261f}
