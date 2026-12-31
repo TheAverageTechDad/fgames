@@ -62,7 +62,7 @@ export function createHoopsAudio() {
         for (const [name, url] of files) void fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => c.decodeAudioData(b)).then(buffer => { if (!closed) buffers.set(name, buffer); }).catch(() => { /* the synthesized sound stays */ });
       }
       // A context iOS has given up on is dropped, and the next tap builds a new one (see audio-wake).
-      if (!document.hidden) wake(ctx, () => { clearTimeout(musicTimer); ctx = null; });
+      wake(ctx, () => { clearTimeout(musicTimer); ctx = null; });
     } catch { /* the game plays fine silent */ }
   };
   async function loadMusic(c: AudioContext) {
@@ -89,10 +89,8 @@ export function createHoopsAudio() {
     if (!ctx) return;
     music.gain.setTargetAtTime(sound.muted || !musicOn ? 0 : MUSIC_LEVEL * (paused ? 0.45 : 1), ctx.currentTime, 0.3);
   }
-  const visibility = () => { if (!ctx) return; if (document.hidden) void ctx.suspend().catch(() => {}); else void ctx.resume().catch(() => {}); };
   // Started on the finger lifting (still a user gesture on iOS), so building it never stalls the touch that begins a drag.
   window.addEventListener('pointerup', unlock); window.addEventListener('keydown', unlock);
-  document.addEventListener('visibilitychange', visibility);
 
   const vary = (amount = 0.04) => 1 + (Math.random() * 2 - 1) * amount;
   const panAt = (x: number) => Math.max(-0.7, Math.min(0.7, x / 6));
@@ -253,7 +251,7 @@ export function createHoopsAudio() {
     setMusic(value = musicOn) { musicOn = value; try { localStorage.setItem(MUSIC_KEY, String(value)); } catch { /* not remembered */ } level(); },
     destroy() {
       closed = true; clearTimeout(musicTimer);
-      window.removeEventListener('pointerup', unlock); window.removeEventListener('keydown', unlock); document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pointerup', unlock); window.removeEventListener('keydown', unlock);
       void ctx?.close().catch(() => {});
     }
   };

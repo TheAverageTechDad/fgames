@@ -7,7 +7,7 @@ vi.hoisted(() => { Object.assign(globalThis, { document: Object.assign(new Event
 // A stand-in AudioContext: `state`, a clock that only moves while running, and resume() that may or may not work.
 function fake(state: AudioContextState, { resumes = true, ticks = true } = {}) {
   const ctx = { state, currentTime: 1, closed: false,
-    resume: async () => { if (resumes) ctx.state = 'running'; }, close: async () => { ctx.closed = true; ctx.state = 'closed'; } };
+    resume: async () => { if (resumes) ctx.state = 'running'; }, suspend: async () => { ctx.state = 'suspended'; }, close: async () => { ctx.closed = true; ctx.state = 'closed'; } };
   setInterval(() => { if (ctx.state === 'running' && ticks) ctx.currentTime += 0.1; }, 100);
   return ctx;
 }
@@ -46,5 +46,14 @@ describe('wake', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     wake(as(ctx), dead); await vi.advanceTimersByTimeAsync(500);
     expect(dead).toHaveBeenCalledOnce();
+  });
+
+  it('rests every context while the page is in the background, and starts none there', async () => {
+    const game = fake('running'), late = fake('suspended'), gone = fake('running'), away = (hidden: boolean) => { Object.assign(document, { hidden }); document.dispatchEvent(new Event('visibilitychange')); };
+    wake(as(game), vi.fn()); wake(as(gone), vi.fn()); gone.state = 'closed'; away(true); wake(as(late), vi.fn());
+    await vi.advanceTimersByTimeAsync(500);
+    expect(game.state).toBe('suspended'); expect(late.state).toBe('suspended'); expect(gone.state).toBe('closed');
+    away(false); await vi.advanceTimersByTimeAsync(10);
+    expect(game.state).toBe('running');
   });
 });

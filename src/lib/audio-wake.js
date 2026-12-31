@@ -8,10 +8,24 @@ let returns = 0;
 const checked = new WeakMap(), misses = new WeakMap();
 /** @type {WeakSet<AudioContext>} */
 const pending = new WeakSet();
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) returns++; });
+// Every context that has been woken, so none of them plays on while its page is in the background: behind another tab
+// or app, or left for another page. They pick up again when the page comes back.
+/** @type {Set<AudioContext>} */
+const live = new Set();
+/** @param {boolean} away */
+function rest(away) {
+  for (const ctx of live) {
+    if (ctx.state === 'closed') live.delete(ctx);
+    else void (away ? ctx.suspend() : ctx.resume()).catch(() => {});
+  }
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) returns++; rest(document.hidden); });
+if (typeof window !== 'undefined') { window.addEventListener('pagehide', () => rest(true)); window.addEventListener('pageshow', () => rest(document.hidden)); }
 
 /** Plain JS so Catcha's Node tests can load it. @param {AudioContext} ctx @param {() => void} onDead */
 export function wake(ctx, onDead) {
+  live.add(ctx);
+  if (typeof document !== 'undefined' && document.hidden) return void ctx.suspend().catch(() => {});
   // A running context is checked once per return to the app (never on its first run, when nothing has happened yet).
   if (ctx.state === 'running' && (checked.get(ctx) ?? 0) === returns) return;
   // Every event of a tap tries (Safari may only allow it as the finger lifts); one check covers them all.

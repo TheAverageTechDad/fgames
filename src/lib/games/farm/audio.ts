@@ -33,7 +33,7 @@ export function createFarmAudio(state: FarmState) {
     try {
       if (!ctx) { ctx = new AudioContext(); build(ctx); void loadMusic(); }
       // A context iOS has given up on is dropped, and the next tap builds a new one (see audio-wake).
-      if (!document.hidden) wake(ctx, () => { clearTimeout(musicTimer); ctx = null; });
+      wake(ctx, () => { clearTimeout(musicTimer); ctx = null; });
     } catch { /* visual feedback remains available */ }
   };
   async function loadMusic() {
@@ -62,9 +62,7 @@ export function createFarmAudio(state: FarmState) {
     master.gain.setTargetAtTime(state.muted ? 0 : 1, now, 0.05);
     music.gain.setTargetAtTime(state.music ? MUSIC_LEVEL * (paused ? 0.45 : 1) : 0, now, 0.4);
   }
-  const visibility = () => { if (!ctx) return; if (document.hidden) void ctx.suspend().catch(() => {}); else void ctx.resume().catch(() => {}); };
   window.addEventListener('pointerdown', unlock); window.addEventListener('pointerup', unlock); window.addEventListener('keydown', unlock);
-  document.addEventListener('visibilitychange', visibility);
 
   const vary = (amount = 0.03) => 1 + (Math.random() * 2 - 1) * amount;
   function tone(freq: number, { at = 0, type = 'sine' as OscillatorType, attack = 0.012, decay = 0.25, gain = 0.1, glide = 1, wet = 0.3, pan = 0 } = {}) {
@@ -187,7 +185,7 @@ export function createFarmAudio(state: FarmState) {
     refresh(isPaused = paused) { paused = isPaused; level(); },
     destroy() {
       closed = true; clearTimeout(musicTimer);
-      window.removeEventListener('pointerdown', unlock); window.removeEventListener('pointerup', unlock); window.removeEventListener('keydown', unlock); document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pointerdown', unlock); window.removeEventListener('pointerup', unlock); window.removeEventListener('keydown', unlock);
       void ctx?.close().catch(() => {});
     }
   };

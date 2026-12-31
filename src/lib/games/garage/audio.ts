@@ -89,7 +89,7 @@ export function createGarageAudio() {
     if (closed) return null;
     try {
       if (!ctx) { ctx = new AudioContext(); build(ctx); }
-      if (!document.hidden) wake(ctx, () => { ctx = null; engine = null; starter = null; spraying = null; radioOut = null; });
+      wake(ctx, () => { ctx = null; engine = null; starter = null; spraying = null; radioOut = null; });
       if (radioWant) startRadio(ctx);
     } catch { return null; }
     return ctx;

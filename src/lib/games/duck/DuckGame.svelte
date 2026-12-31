@@ -101,7 +101,7 @@
         screen = 'title'; host.dataset.ready = 'true'; if (import.meta.env.DEV) (window as unknown as { duck: unknown }).duck = engine;
       } catch (err) { console.error('Duck Crossing failed to load', err); engine?.destroy(); engine = undefined; if (!cancelled) error = 'The city couldn’t load. Try opening it again.'; }
     })();
-    return () => { cancelled = true; clearTimeout(bannerTimer); clearTimeout(overTimer); document.removeEventListener('visibilitychange', hidden); engine?.destroy(); audio.destroy(); removeHaptics(); document.documentElement.style.setProperty('--screen-bg', oldBg); };
+    return () => { cancelled = true; clearTimeout(bannerTimer); clearTimeout(overTimer); document.removeEventListener('visibilitychange', hidden); audio.destroy(); engine?.destroy(); removeHaptics(); document.documentElement.style.setProperty('--screen-bg', oldBg); };
   });
 </script>
 
