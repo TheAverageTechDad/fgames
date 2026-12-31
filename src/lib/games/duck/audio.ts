@@ -1,4 +1,4 @@
-import { wake } from '#lib/audio-wake.js';
+import { quit, speakers, wake } from '#lib/audio-wake.js';
 import { sound } from '#lib/sound';
 
 // Everything is made on the spot: rain, traffic hum, quacks, peeps, the train's bell and horn, the hawk, and a slow
@@ -12,7 +12,7 @@ export function createDuckAudio() {
     if (closed || (sound.muted && !ctx)) return null;
     if (!ctx) {
       const Audio = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!Audio) return null;
-      ctx = new Audio(); out = ctx.createGain(); out.gain.value = sound.muted ? 0 : 1; const press = ctx.createDynamicsCompressor(); out.connect(press).connect(ctx.destination);
+      ctx = new Audio(); out = ctx.createGain(); out.gain.value = sound.muted ? 0 : 1; const press = ctx.createDynamicsCompressor(); out.connect(press).connect(speakers(ctx));
       hush = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate); const d = hush.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       rain = ctx.createGain(); rain.gain.value = 0; rain.connect(out); loop('bandpass', 5200, 0.4, 0.5, rain); loop('lowpass', 420, 0.3, 0.9, rain);
       const hum = ctx.createGain(); hum.gain.value = 0.05; hum.connect(out); loop('lowpass', 130, 0.7, 1, hum);
@@ -71,6 +71,6 @@ export function createDuckAudio() {
     sinking(deep: number) { for (let i = 0; i < 3; i++) { const f = 260 + deep * 320 + Math.random() * 90; tone('sine', f, f * 1.9, i * 0.055, 0.075, 0.13); } },
     screech(near = false) { tone('sawtooth', 2500, 1500, 0, near ? 0.75 : 0.55, near ? 0.13 : 0.075, out, 2400); noise('bandpass', 3000, 1700, 0, near ? 0.7 : 0.5, near ? 0.12 : 0.06, 5); }, flap() { for (let i = 0; i < 4; i++) noise('lowpass', 700, 200, 0.4 + i * 0.2, 0.16, 0.3); },
     hit() { tone('sine', 150, 45, 0, 0.25, 0.4); noise('lowpass', 1500, 200, 0, 0.22, 0.35); quack(0.03, 1.25, 0.24); for (const f of [392, 494]) tone('square', f, f, 0.16, 0.34, 0.03, out, 900); }, saved() { tone('sine', 220, 660, 0, 0.18, 0.2); noise('bandpass', 900, 2600, 0, 0.2, 0.2); quack(0.12, 1.2); }, over() { [7, 3, 0].forEach((n, i) => key(60 + n, 0.7 + i * 0.2, 0.9, 0.1)); },
-    destroy() { closed = true; clearInterval(timer); void ctx?.close().catch(() => {}); ctx = null; }
+    destroy() { closed = true; clearInterval(timer); quit(ctx); ctx = null; }
   };
 }

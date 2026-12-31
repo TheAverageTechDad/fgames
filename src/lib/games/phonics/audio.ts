@@ -1,4 +1,4 @@
-import { wake } from '#lib/audio-wake.js';
+import { quit, speakers, wake } from '#lib/audio-wake.js';
 import { sound } from '#lib/sound';
 import type { Word } from './words';
 
@@ -27,7 +27,7 @@ export function createPhonicsAudio() {
     if (current) { current.gain.gain.setTargetAtTime(0, t, 0.012); current.source.stop(t + 0.06); }
     const source = ctx.createBufferSource(), gain = ctx.createGain();
     source.buffer = buffer; gain.gain.value = level;
-    source.connect(gain).connect(ctx.destination); source.start(t);
+    source.connect(gain).connect(speakers(ctx)); source.start(t);
     current = { source, gain };
     return buffer.duration;
   }
@@ -48,10 +48,10 @@ export function createPhonicsAudio() {
       CHIME.forEach((f, i) => {
         const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * 0.07;
         o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.06, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
-        o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + 0.4);
+        o.connect(g).connect(speakers(ctx)); o.start(at); o.stop(at + 0.4);
       });
     },
-    close: () => void ctx.close()
+    close: () => quit(ctx)
   };
 }
 

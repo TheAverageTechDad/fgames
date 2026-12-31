@@ -54,6 +54,8 @@ self.addEventListener('fetch', (event) => {
 
 	// Only handle same-origin requests
 	if (url.origin !== location.origin) return;
+	// How an open app learns there's a new version (see the root layout): never from the cache.
+	if (url.pathname === '/_app/version.json') return;
 
 	event.respondWith(
 		(async () => {

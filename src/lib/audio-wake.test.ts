@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { wake } from './audio-wake.js';
+import { quit, speakers, wake } from './audio-wake.js';
 
 // The tests run in Node: a stand-in document whose visibilitychange marks a return to the app.
 vi.hoisted(() => { Object.assign(globalThis, { document: Object.assign(new EventTarget(), { hidden: false }) }); });
@@ -55,5 +55,14 @@ describe('wake', () => {
     expect(game.state).toBe('suspended'); expect(late.state).toBe('suspended'); expect(gone.state).toBe('closed');
     away(false); await vi.advanceTimersByTimeAsync(10);
     expect(game.state).toBe('running');
+  });
+
+  it('unplugs a context it ends, so one that ignores close() is never heard or resumed again', async () => {
+    const out = { connect: vi.fn(), disconnect: vi.fn() }, left = Object.assign(fake('running'), { createGain: () => out, close: () => new Promise(() => {}) }), dead = vi.fn(), resume = vi.spyOn(left, 'resume');
+    wake(as(left), dead); expect(speakers(as(left))).toBe(speakers(as(left))); quit(as(left));
+    expect(out.disconnect).toHaveBeenCalledOnce(); resume.mockClear();
+    document.dispatchEvent(new Event('visibilitychange')); wake(as(left), dead);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(resume).not.toHaveBeenCalled(); expect(dead).not.toHaveBeenCalled();
   });
 });

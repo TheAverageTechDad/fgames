@@ -65,6 +65,7 @@
     if (import.meta.env.DEV) { const q = new URLSearchParams(location.search); want = (q.get('mood') as Mood) ?? want; engine.start(Number(q.get('seed')) || seed, mode, want); } else engine.start(seed, mode, want);
     lastNear = 0; banner = ''; points = ducklings = pot = 0; screen = 'play'; hint = true; engine.playing = true; engine.setPaused(false); audio.open(); audio.setPaused(false); audio.setRain({ rain: 1, mist: 0.35, snow: 0, dusk: 0 }[engine.mood]); host.querySelector('canvas')?.focus();
   }
+  function toggleSound() { muted = sound.toggleMute(); if (screen !== 'title') audio.refresh(); }
   function choose(m: Mode) { mode = m; saveMode(m); best = bestScore(m); }
   function pause() { if (screen !== 'play' || !engine || engine.game.over || pauseDialog.open) return; engine.setPaused(true); audio.setPaused(true); pauseDialog.showModal(); }
   function resume() { if (screen !== 'play') return; engine?.setPaused(false); audio.open(); audio.setPaused(false); }
@@ -107,6 +108,8 @@
 
 <svelte:window onkeydown={keydown} />
 
+{#snippet speaker()}<button class="round" aria-label={muted ? 'Turn sound on' : 'Mute sound'} onclick={toggleSound}><Icon name={muted ? 'speaker-slash' : 'speaker-high'} size={24} /></button>{/snippet}
+
 <main class="duck" aria-label="Duck Crossing">
   <!-- svelte-ignore a11y_no_static_element_interactions (keys do the same, on the window) -->
   <div class="world" bind:this={host} onpointerdown={down} onpointermove={move} onpointerup={lift} onpointercancel={() => (touch = null)}></div>
@@ -121,6 +124,7 @@
           <svg viewBox="0 0 32 28" width="30" height="26" aria-hidden="true"><path fill="#ffcf3a" d="M4 15c2 1 5 1 7-1 1-1 1-2 0-4a7 7 0 1 1 12 1c2 1 4 3 4 6 0 5-5 9-12 9C8 26 4 21 4 15Z"/><path fill="#ff8a1f" d="M23 7l7 1c0 3-3 4-7 3Z"/><circle cx="19" cy="7" r="1.4" fill="#1b130a"/></svg>
           <b>{ducklings}</b>
         </div>
+        {@render speaker()}
         <button class="round" aria-label="Pause" onclick={pause}><i></i></button>
       </div>
     </header>
@@ -136,6 +140,7 @@
 
   {#if screen === 'title'}
     <button class="round back" aria-label="Back to arcade" onclick={() => goto('/')}><Icon name="arrow-left" size={24} /></button>
+    <div class="corner">{@render speaker()}</div>
     <section class="title">
       <h1>Duck<br />Crossing</h1>
       <p>Lead your ducklings across the city and home to the nest.</p>
@@ -170,7 +175,7 @@
     <p>Find ducklings and lead them to the nest in the park: the longer they follow you, the more they’re worth. Don’t stand still, or the hawk comes.</p>
     <ul><li><b>Umbrella</b> takes one hit</li><li><b>Whistle</b> stops the traffic</li><li><b>Bread</b> calls every duckling nearby</li><li><b>Wellies</b> walk on water</li></ul>
     <div class="switches">
-      <button role="switch" aria-checked={!muted} onclick={() => { muted = sound.toggleMute(); audio.refresh(); }}>Sound <b>{muted ? 'Off' : 'On'}</b></button>
+      <button role="switch" aria-checked={!muted} onclick={toggleSound}>Sound <b>{muted ? 'Off' : 'On'}</b></button>
       <button role="switch" aria-checked={music} onclick={() => { music = !music; audio.setMusic(music); }}>Music <b>{music ? 'On' : 'Off'}</b></button>
       <button role="switch" aria-checked={buzz} onclick={() => { buzz = !buzz; setHapticsEnabled(buzz); if (buzz) haptic('tick'); }}>Buzz <b>{buzz ? 'On' : 'Off'}</b></button>
     </div>
@@ -188,7 +193,7 @@
   .score strong{display:block;font-weight:400;font-size:clamp(56px,9vmin,84px);line-height:.9;text-shadow:0 3px 14px #000a}.score span{font-size:16px;text-shadow:0 1px 6px #000}
   .side{display:flex;align-items:center;gap:14px}.brood{display:flex;align-items:center;gap:7px;filter:drop-shadow(0 2px 5px #000a)}.brood b{font-weight:400;font-size:32px;line-height:1}.brood.some b{color:#ffcf3a}
   .round{pointer-events:auto;width:46px;height:46px;border:0;border-radius:50%;background:#0d171ccc;color:#fff6e6;display:grid;place-items:center}.round:active{background:#22333d}.round i{width:14px;height:16px;border:solid currentColor;border-width:0 5px}
-  .round.back{position:absolute;z-index:3;top:var(--t);left:var(--l)}.round :global(.sticker-icon){filter:none}
+  .round.back,.corner{position:absolute;z-index:3;top:var(--t);left:var(--l)}.corner{left:auto;right:var(--r)}.round :global(.sticker-icon){filter:none}
   .pot{position:absolute;top:calc(var(--t) + 50px);right:var(--r);font-size:17px;color:#ffe08a;text-shadow:0 1px 6px #000;pointer-events:none}
   .powers{position:absolute;left:var(--l);bottom:var(--b);display:flex;gap:8px;pointer-events:none}.chip{padding:8px 14px;border-radius:18px;background:#c4231b;font-size:16px;font-variant-numeric:tabular-nums}.chip.gold{background:#ffcf3a;color:#2b1d04}.chip.blue{background:#bfe6ff;color:#0c2636}
   .banner{position:absolute;top:21%;left:50%;width:max-content;max-width:90vw;text-align:center;translate:-50% 0;font-size:clamp(24px,5.2vmin,40px);text-shadow:0 2px 12px #000c,0 0 2px #000;pointer-events:none;animation:say 1.9s ease-out both}.banner.alarm{color:#ff8a78;animation:alarm .45s ease-in-out infinite alternate}

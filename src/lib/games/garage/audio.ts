@@ -1,4 +1,4 @@
-import { wake } from '#lib/audio-wake.js';
+import { quit, speakers, wake } from '#lib/audio-wake.js';
 import { haptic } from '#lib/haptics';
 import { sound } from '#lib/sound';
 
@@ -21,7 +21,7 @@ export function createGarageAudio() {
   function build(c: AudioContext) {
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -18; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2;
-    master = c.createGain(); master.gain.value = sound.muted ? 0 : 0.9; master.connect(comp); comp.connect(c.destination);
+    master = c.createGain(); master.gain.value = sound.muted ? 0 : 0.9; master.connect(comp); comp.connect(speakers(c));
     sfx = c.createGain(); sfx.gain.value = 0.55; sfx.connect(master);
     const len = c.sampleRate * 1.4, ir = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
@@ -227,7 +227,7 @@ export function createGarageAudio() {
       closed = true; this.stopCranking(); engine?.stop(0.1); engine = null; spraying?.stop();
       try { radioSrc?.stop(); } catch { /* never started */ }
       try { speechSynthesis.cancel(); } catch { /* none */ }
-      if (ctx) void ctx.close().catch(() => {});
+      quit(ctx);
       ctx = null;
     }
   };

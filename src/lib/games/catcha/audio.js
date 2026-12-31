@@ -16,7 +16,7 @@
  * The AudioContext is created in initAudio() and resumed by a real key press or tap.
  */
 
-import { wake } from "#lib/audio-wake.js";
+import { speakers, wake } from "#lib/audio-wake.js";
 import { createSoundtrack } from "./soundtrack.js";
 
 const MASTER_GAIN = 0.38;
@@ -88,7 +88,7 @@ export function initAudio() {
   sfxOut = ctx.createGain();
   sfxOut.gain.value = sfxMuted ? 0 : 1;
   sfxOut.connect(master);
-  comp.connect(ctx.destination);
+  comp.connect(speakers(ctx));
 
   // Recorded music uses a dry path; the supplied songs already have their own room sound.
   musicBus = ctx.createGain(); musicBus.gain.value = muted ? 0 : MUSIC_GAIN; musicBus.connect(master);

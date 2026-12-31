@@ -96,7 +96,7 @@
       }
     })();
     return () => {
-      cancelled = true; engine?.destroy(); audio.close(); removeHaptics();
+      cancelled = true; audio.close(); engine?.destroy(); removeHaptics();
       window.removeEventListener('blur', release); document.removeEventListener('visibilitychange', release);
       document.documentElement.style.setProperty('--screen-bg', previousBg);
     };

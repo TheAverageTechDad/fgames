@@ -1,4 +1,4 @@
-import { wake } from '#lib/audio-wake.js';
+import { quit, speakers, wake } from '#lib/audio-wake.js';
 import { haptic, type HapticPattern } from '#lib/haptics';
 import type { FarmEvent, FarmState } from './model';
 
@@ -17,7 +17,7 @@ export function createFarmAudio(state: FarmState) {
   function build(c: AudioContext) {
     const compressor = c.createDynamicsCompressor();
     compressor.threshold.value = -22; compressor.knee.value = 12; compressor.ratio.value = 2.5; compressor.attack.value = 0.01; compressor.release.value = 0.25;
-    master = c.createGain(); master.gain.value = state.muted ? 0 : 1; master.connect(compressor); compressor.connect(c.destination);
+    master = c.createGain(); master.gain.value = state.muted ? 0 : 1; master.connect(compressor); compressor.connect(speakers(c));
     // Effects sit well under the music: subtle but felt. A gentle low-pass takes the edge off every transient.
     const soften = c.createBiquadFilter(); soften.type = 'lowpass'; soften.frequency.value = 5200; soften.Q.value = 0.5; soften.connect(master);
     sfx = c.createGain(); sfx.gain.value = 0.5; sfx.connect(soften);
@@ -186,7 +186,7 @@ export function createFarmAudio(state: FarmState) {
     destroy() {
       closed = true; clearTimeout(musicTimer);
       window.removeEventListener('pointerdown', unlock); window.removeEventListener('pointerup', unlock); window.removeEventListener('keydown', unlock);
-      void ctx?.close().catch(() => {});
+      quit(ctx);
     }
   };
 }

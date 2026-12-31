@@ -1,4 +1,4 @@
-import { wake } from '#lib/audio-wake.js';
+import { quit, speakers, wake } from '#lib/audio-wake.js';
 import { haptic, type HapticPattern } from '#lib/haptics';
 import { sound } from '#lib/sound';
 import { FAMILY, onAsphalt } from './court';
@@ -39,7 +39,7 @@ export function createHoopsAudio() {
   function build(c: AudioContext) {
     const compressor = c.createDynamicsCompressor();
     compressor.threshold.value = -20; compressor.knee.value = 10; compressor.ratio.value = 3; compressor.attack.value = 0.005; compressor.release.value = 0.2;
-    compressor.connect(c.destination);
+    compressor.connect(speakers(c));
     // Effects sit well under everything (the fourth playtest found them distracting): low and softened, as in the farm.
     // The family's cheer is the one sound that stays up, on its own bus; the music sits under it all.
     const soften = c.createBiquadFilter(); soften.type = 'lowpass'; soften.frequency.value = 5200; soften.connect(compressor);
@@ -252,7 +252,7 @@ export function createHoopsAudio() {
     destroy() {
       closed = true; clearTimeout(musicTimer);
       window.removeEventListener('pointerup', unlock); window.removeEventListener('keydown', unlock);
-      void ctx?.close().catch(() => {});
+      quit(ctx);
     }
   };
 }
