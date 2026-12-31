@@ -16,12 +16,13 @@
   let points = $state(0), ducklings = $state(0), pot = $state(0), umbrella = $state(false), whistle = $state(0), boots = $state(0), hawk = $state(0);
   let banner = $state(''), bannerId = $state(0), hint = $state(false), muted = $state(sound.muted), music = $state(true), buzz = $state(hapticsEnabled());
   let result = $state({ points: 0, steps: 0, home: 0, lost: 0, line: '', record: false, picture: '' }), picture: HTMLCanvasElement | undefined, saved = $state('');
-  let bannerTimer: ReturnType<typeof setTimeout>, overTimer: ReturnType<typeof setTimeout>, lastNear = 0;
+  let bannerTimer: ReturnType<typeof setTimeout>, overTimer: ReturnType<typeof setTimeout>, lastNear = 0, warned = false;
 
   const LINES: Record<End, string[]> = {
     traffic: ['The city never slows down.', 'Look both ways. Then look again.', 'Wait for the gap, then go.'],
-    train: ['When the red lights flash, wait.', 'Trains don’t stop for ducks.'],
+    train: ['When the red lights flash and the bell rings, wait.', 'Trains don’t stop for ducks.'],
     water: ['Even ducks need something to stand on in that current.', 'Aim for the middle of the log.'],
+    sunk: ['Lily pads only hold a duck for a moment.', 'When the pad starts to bubble, hop!'],
     hawk: ['Never keep a hawk waiting.', 'Stand still too long and you’re dinner.']
   };
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -36,11 +37,13 @@
     if (e.type === 'nest') { audio.nest(e.count); say(`${plural(e.count, 'duckling')} home, +${e.points}`); haptic('celebrate'); }
     if (e.type === 'saved') { audio.saved(); say('Phew! The umbrella took it'); haptic('sad'); }
     if (e.type === 'banner') { say(e.text); if (e.text === 'Burst hydrant!') audio.splash(true); }
-    if (e.type === 'warning') audio.bell();
-    if (e.type === 'train') audio.train();
+    if (e.type === 'bell') audio.bell(e.away);
+    if (e.type === 'horn') audio.horn(e.away);
+    if (e.type === 'train') { audio.train(e.away, e.dir); if (e.away < 4) haptic('bump'); }
+    if (e.type === 'sinking') { audio.sinking(e.deep); if (!warned) { warned = true; say('It’s sinking! Hop off!'); } }
     if (e.type === 'hawk-near' && game.time - lastNear > 2.5) { lastNear = game.time; audio.screech(); haptic('bump'); }
     if (e.type === 'over') {
-      if (e.how === 'water') audio.splash(true); else if (e.how === 'hawk') { audio.screech(true); audio.flap(); } else audio.hit();
+      if (e.how === 'water' || e.how === 'sunk') audio.splash(true); else if (e.how === 'hawk') { audio.screech(true); audio.flap(); } else audio.hit();
       audio.over(); haptic('sad'); const how = e.how; overTimer = setTimeout(() => finish(how, game), how === 'hawk' ? 1900 : 1500);
     }
   }

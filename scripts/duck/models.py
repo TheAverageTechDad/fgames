@@ -1,6 +1,6 @@
 """Builds every Duck Crossing model and packs them into one file the game loads.
 
-  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python scripts/duck/models.py -- static/duck/models-v1.bin [preview.png]
+  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python scripts/duck/models.py -- static/duck/models-v2.bin [preview.png]
 
 1 unit = 1 tile. Vehicles face +X, Z is up here (the export turns it to Y-up). Each model is one mesh with, per vertex:
 position (int16, scaled per model), normal (int8), colour (uint8, ambient occlusion baked in) and surface
@@ -20,6 +20,10 @@ def rgb(h):
     h = h.lstrip('#')
     f = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
     return tuple(f(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4))
+
+
+def mix(a, b, k): k = max(0, min(1, k)); return tuple(x + (y - x) * k for x, y in zip(a, b))
+def shadeby(c, k): return tuple(min(1, x * k) for x in c)
 
 
 class S:
@@ -328,16 +332,17 @@ for (cx, cy, r, a0, tone) in ((0, 0, 0.46, 0.6, '#4b9a34'),):
     def pad(p):
         a = math.atan2(p.y, p.x); d = p.length / 0.46; k = 0.55 + 0.45 * abs(math.sin(a * 7)); base = rgb('#3f8a2c'); lite = rgb('#7cc24e')
         return tuple((x * k + y * (1 - k)) * (0.8 + 0.3 * d) for x, y in zip(base, lite))
-    m.add(bm, S(tone, 0.35), (cx, cy, 0.03), smooth=180, color=pad)
+    m.add(bm, S(tone, 0.35, 0, 0, 1), (cx, cy, 0.03), smooth=180, color=pad)     # tinted by the game as it sinks
 m = Model('lotus', floor=False)
 for ring, (n, r, tilt, s) in enumerate(((8, 0.075, 28, 1.0), (7, 0.045, 55, 0.85), (5, 0.02, 75, 0.7))):
     for i in range(n): a = 360 / n * (i + ring * 0.5); m.ball(0.075 * s, (math.cos(math.radians(a)) * r, math.sin(math.radians(a)) * r, 0.07 + ring * 0.02), S('#f29cc4' if ring else '#e879ae', 0.5), (1, 0.45, 0.16), 8, (0, -tilt, a))
 m.ball(0.03, (0, 0, 0.11), S('#ffd34d', 0.5), seg=8)
 
 m = Model('turtle', floor=False)
+PLATES = [Vector(c) for c in ((0, 0), (0.2, 0), (-0.2, 0), (0.1, 0.18), (0.1, -0.18), (-0.1, 0.18), (-0.1, -0.18), (0.3, 0.14), (0.3, -0.14), (-0.3, 0.14), (-0.3, -0.14), (0, 0.32), (0, -0.32), (0.4, 0), (-0.4, 0), (0.2, 0.3), (0.2, -0.3), (-0.2, 0.3), (-0.2, -0.3))]
 def shell(p):
-    c = rgb('#5b7a35') if noise.cell(Vector((p.x * 7, p.y * 7, 0))) > 0 else rgb('#3f5a2a'); return c
-m.ball(0.36, (0, 0, 0.02), S('#4c6b30', 0.45), (1.12, 0.95, 0.56), 22, color=shell); m.ball(0.37, (0, 0, -0.01), S('#b89d58', 0.6), (1.14, 0.98, 0.22), 20)
+    d = sorted((Vector((p.x, p.y)) - c).length for c in PLATES); k = min(1, (d[1] - d[0]) / 0.07); return mix(rgb('#1f2c14'), mix(rgb('#7f9a3e'), rgb('#4d6b2c'), d[0] * 8), k)
+m.ball(0.36, (0, 0, 0.02), S('#4c6b30', 0.4), (1.12, 0.95, 0.56), 34, color=shell); m.ball(0.37, (0, 0, -0.01), S('#b89d58', 0.6), (1.14, 0.98, 0.22), 20)
 skin = S('#7d9a4c', 0.6); m.blob([(0.45, 0, 0.09, 0.1, 0.08, 0.08), (0.36, 0, 0.04, 0.1, 0.06, 0.05)], skin, 0.03)
 for s in (-1, 1): m.ball(0.018, (0.52, s * 0.05, 0.13), DARK, seg=8); m.ball(0.11, (0.24, s * 0.35, -0.03), skin, (1, 1, 0.35), 10, (0, 0, s * 40)); m.ball(0.1, (-0.28, s * 0.3, -0.03), skin, (1, 0.8, 0.35), 10, (0, 0, -s * 40))
 
@@ -406,11 +411,13 @@ m.cyl(0.11, 0.1, (0, 0, 0.05), iron, bevel=0.02); m.cyl(0.07, 0.3, (0, 0, 0.22),
 m.tube([(0, 0, 2.5), (0.12, 0, 2.68), (0.35, 0, 2.76), (0.68, 0, 2.76)], 0.026, iron)
 m.loft([(0.6, 0.05, 2.72, 2.8, 4), (0.72, 0.11, 2.71, 2.82, 4), (1.0, 0.1, 2.71, 2.8, 4), (1.1, 0.05, 2.72, 2.77, 4)], iron, seg=16); m.box((0.32, 0.16, 0.02), (0.85, 0, 2.7), HEAD, 0.005)
 
-m = Model('crossing')
-m.cyl(0.07, 0.04, (0, 0, 0.02), iron); m.tube([(0, 0, 0), (0, 0, 1.05)], 0.025, S('#d5d6d2', 0.5))
-for a in (-40, 40): m.box((0.62, 0.025, 0.1), (0, -0.035, 1.0), S('#ece6d2', 0.5), 0.006, rot=(0, a, 0))
-m.box((0.36, 0.04, 0.05), (0, -0.02, 0.72), iron, 0.01)
-for s in (-1, 1): m.cyl(0.075, 0.03, (s * 0.14, -0.04, 0.72), DARK, rot=(90, 0, 0), seg=16); m.cyl(0.05, 0.02, (s * 0.14, -0.065, 0.72), S('#6d1512', 0.3), rot=(90, 0, 0), seg=14)
+m = Model('crossing')     # lamps at x +-0.17, height 0.86: the game lights them in turn
+m.cyl(0.1, 0.05, (0, 0, 0.025), iron, bevel=0.01); m.tube([(0, 0, 0), (0, 0, 1.5)], 0.03, S('#d5d6d2', 0.5))
+for k in range(3): m.cyl(0.033, 0.09, (0, 0, 0.14 + k * 0.18), S('#b3211b', 0.5))
+for a in (-42, 42):
+    m.box((0.92, 0.02, 0.17), (0, -0.036 - a * 0.0003, 1.3), S('#b3211b', 0.5), 0.006, rot=(0, a, 0)); m.box((0.88, 0.022, 0.13), (0, -0.04 - a * 0.0003, 1.3), S('#f3f0e6', 0.45), 0.004, rot=(0, a, 0))
+m.box((0.46, 0.04, 0.05), (0, -0.01, 0.86), iron, 0.01); m.cyl(0.07, 0.06, (0, 0, 1.53), S('#8d9196', 0.3, 0.8), r2=0.02, seg=16)
+for s in (-1, 1): m.cyl(0.13, 0.025, (s * 0.17, -0.03, 0.86), DARK, rot=(90, 0, 0), seg=22); m.cyl(0.08, 0.05, (s * 0.17, -0.05, 0.86), S('#6d1512', 0.2), rot=(90, 0, 0), seg=18, bevel=0.012); m.box((0.17, 0.1, 0.02), (s * 0.17, -0.08, 0.96), DARK, 0.008)
 
 wood = S('#6d4526', 0.8, jitter=0.25)
 m = Model('stall')
@@ -488,46 +495,144 @@ for y in (-0.1, 0.1):
     m.box((0.28, 0.13, 0.03), (0.045, y, 0.018), S('#7a2a14', 0.6), 0.012)
 
 # ------------------------------------------------------------------ birds (facing +X)
-def fluff(a, b, lo=0.0, hi=0.5):
-    a, b = rgb(a), rgb(b)
-    def f(p):
-        k = max(0, min(1, (p.z - lo) / (hi - lo))) * 0.8 + 0.2 * noise.noise(p * 30); k = max(0, min(1, k)); return tuple(x + (y - x) * k for x, y in zip(a, b))
+
+
+class Vanes:
+    """Feathers: thin curved strips, coloured root to tip and middle to edge."""
+    def __init__(self): self.bm, self.cols = bmesh.new(), {}
+    def strip(self, rows):
+        """rows: (centre, half-side vector, camber vector, middle colour, edge colour)."""
+        last = None
+        for c, side, camber, mid, edge in rows:
+            now = []
+            for u in (-1, 0, 1):
+                v = self.bm.verts.new(c + side * u + (camber if u == 0 else Vector())); now.append(v); self.cols[tuple(round(x, 5) for x in v.co)] = mid if u == 0 else edge
+            if last:
+                for i in (0, 1): self.bm.faces.new((last[i], now[i], now[i + 1], last[i + 1]))
+            last = now
+    def done(self, m, rough=0.8):
+        cols = self.cols; m.add(self.bm, S('#ffffff', rough), smooth=180, color=lambda p: cols[tuple(round(x, 5) for x in p)]); return m
+
+
+def plumage(m, gap, length, width, lift, paint, flow, keep=None, size=None, seed=1, rough=0.8, camber=0.35, rows_=((0, 0.5), (0.45, 1), (0.82, 0.72), (1, 0.1)), stray=0.22):
+    """Lays overlapping feathers over the body that was just added. `gap` is how far apart they grow;
+    paint(p, t, u, r) colours root (t 0) to tip (t 1), middle (u 0) to edge (u 1); flow(p, n) is the way they lie."""
+    src = m.parts[-1][0]; src.faces.ensure_lookup_table(); tree = BVHTree.FromBMesh(src); r = random.Random(seed)
+    faces = src.faces[:]; areas = [f.calc_area() for f in faces]; cell, seen, vanes = {}, 0, Vanes()
+    for f in r.choices(faces, areas, k=int(sum(areas) / gap ** 2 * 9)):
+        a, b, c = (v.co for v in f.verts); u, w = r.random(), r.random()
+        if u + w > 1: u, w = 1 - u, 1 - w
+        p = a + (b - a) * u + (c - a) * w; n = f.normal; k = tuple(math.floor(x / gap) for x in p)
+        if (keep and not keep(p, n)) or any((p - o).length < gap for i in (-1, 0, 1) for j in (-1, 0, 1) for l in (-1, 0, 1) for o in cell.get((k[0] + i, k[1] + j, k[2] + l), ())): continue
+        cell.setdefault(k, []).append(p); d = flow(p, n); d = d - n * d.dot(n)
+        if d.length < 1e-3: continue
+        d.normalize(); d = (d + n.cross(d) * r.uniform(-stray, stray)).normalized(); z = (size(p) if size else 1) * r.uniform(0.82, 1.18); tone = r.uniform(-1, 1); rows = []
+        for t, wide in rows_:
+            q, qn, _, _ = tree.find_nearest(p + d * length * z * t); side = qn.cross(d).normalized() * width * z * wide
+            rows.append((q + qn * (0.001 + lift * z * t ** 1.3), side, qn * width * z * wide * camber, paint(p, t, 0, tone), paint(p, t, 1, tone)))
+        vanes.strip(rows)
+    return vanes.done(m, rough)
+
+
+def quills(m, list_, rough=0.7):
+    """Long feathers for wings and tails: (from, to, half width, facing, middle, edge, curl)."""
+    vanes = Vanes()
+    for a, b, w, up, mid, edge, curl in list_:
+        a, b, up = Vector(a), Vector(b), Vector(up).normalized(); d = b - a; side = d.cross(up).normalized()
+        vanes.strip([(a + d * t + up * curl * t * t, side * w * k, up * w * k * 0.3, shadeby(mid, 0.6 + 0.4 * t), shadeby(edge, 0.7 + 0.3 * t)) for t, k in ((0, 0.45), (0.35, 0.95), (0.75, 1), (0.93, 0.62), (1, 0.12))])
+    return vanes.done(m, rough)
+
+
+back = lambda p, n: Vector((-1, 0, -0.12 - 1.5 * max(0, n.x)))
+beak = S('#e8680c', 0.35); foot = S('#e0650f', 0.5)
+def down(lo, hi, z0, z1, deep=0.72):
+    """Soft yellow down: darker low on the body and at each feather's root, so every tuft reads."""
+    a, b = rgb(lo), rgb(hi)
+    def f(p, t, u, r):
+        c = shadeby(mix(a, b, (p.z - z0) / (z1 - z0) + r * 0.1), 1 + r * 0.05); amber = (c[0], c[1] * 0.84, c[2] * 0.4)
+        return mix(shadeby(amber, deep), c, t * 1.25)
     return f
+FLUFF = dict(camber=0.12, stray=0.5, rows_=((0, 0.6), (0.5, 1), (1, 0.12)))     # short, soft and untidy
 
 
-yel = fluff('#d98a0a', '#ffc926', 0.05, 0.5); beak = S('#e8680c', 0.4); foot = S('#e0650f', 0.5)
-m = Model('duck')
-m.blob([(-0.02, 0, 0.2, 0.2, 0.185, 0.145), (0.08, 0, 0.2, 0.13, 0.155, 0.125), (-0.19, 0, 0.27, 0.1, 0.1, 0.07), (-0.27, 0, 0.34, 0.055, 0.06, 0.035, (0, 35, 0)), (0.1, 0, 0.33, 0.11, 0.115, 0.1), (0.13, 0, 0.48, 0.16, 0.155, 0.148)], S('#ffc926', 0.75), 0.024, 0.008, 26, color=yel)
-for k, (x, z, t) in enumerate(((0.1, 0.645, -25), (0.07, 0.64, -50), (0.13, 0.64, 0))): m.ball(0.03, (x, 0, z), S('#ffcf33', 0.75), (0.45, 0.4, 1.3), 8, (0, t, 0))
-def duckface(m, x, z, k, bill=beak, eye=None):
-    e = eye or 0.082 * k
-    m.loft([(x + 0.09 * k, 0.05 * k, z - 0.05 * k, z + 0.015 * k, 2.4), (x + 0.14 * k, 0.055 * k, z - 0.05 * k, z - 0.005 * k, 2.6), (x + 0.2 * k, 0.06 * k, z - 0.05 * k, z - 0.022 * k, 2.8), (x + 0.235 * k, 0.045 * k, z - 0.046 * k, z - 0.026 * k, 2.6)], bill, seg=16, smooth=70)
-    for s in (-1, 1): m.ball(0.024 * k, (x + 0.078 * k, s * e * 0.86, z + 0.032 * k), S('#0a0a0c', 0.08), seg=12); m.ball(0.008 * k, (x + 0.097 * k, s * e * 0.88, z + 0.046 * k), S('#ffffff', 0.2, 0, 0.6), seg=6)
-duckface(m, 0.152, 0.485, 1.12, eye=0.118)
-def feet(m, k=1.0, gap=0.075):
+def face(m, c, radii, k, bill=beak, eye=(0.62, 0.68, 0.24)):
+    """A bill in two halves with nostrils, and eyes set into the head (an ellipsoid at c)."""
+    c = Vector(c); x = c.x + radii[0] * 0.8; z = c.z - 0.012 * k; dark = S('#9c4207', 0.45) if bill is beak else S('#6d4a1c', 0.5)
+    m.loft([(x, 0.05 * k, z - 0.028 * k, z + 0.03 * k, 2.3), (x + 0.05 * k, 0.05 * k, z - 0.028 * k, z + 0.012 * k, 2.4), (x + 0.1 * k, 0.052 * k, z - 0.029 * k, z - 0.004 * k, 2.6), (x + 0.135 * k, 0.052 * k, z - 0.028 * k, z - 0.006 * k, 2.6), (x + 0.165 * k, 0.04 * k, z - 0.024 * k, z - 0.008 * k, 2.3)], bill, seg=18, smooth=80)
+    m.loft([(x, 0.05 * k, z - 0.05 * k, z - 0.03 * k, 2.4), (x + 0.1 * k, 0.043 * k, z - 0.046 * k, z - 0.031 * k, 2.6), (x + 0.16 * k, 0.034 * k, z - 0.038 * k, z - 0.03 * k, 2.4)], dark, seg=14, smooth=80)
     for s in (-1, 1):
-        m.tube([(0.0, s * gap, 0.09 * k), (0.0, s * gap, 0.012)], 0.016 * k, foot, 6)
-        bm = bmesh.new(); pts = [(-0.02, 0), (0.05, 0.05), (0.075, 0.022), (0.1, 0), (0.075, -0.022), (0.05, -0.05)]; top = [bm.verts.new((x * k, y * k, 0.016)) for x, y in pts]; bot = [bm.verts.new((x * k, y * k, 0.002)) for x, y in pts]
+        m.ball(0.007 * k, (x + 0.055 * k, s * 0.026 * k, z + 0.013 * k), S('#7a3306', 0.6), (1.7, 0.7, 0.6), 6)
+        e = Vector((eye[0], s * eye[1], eye[2])).normalized(); at = c + Vector((e.x * radii[0], e.y * radii[1], e.z * radii[2]))
+        m.ball(0.031 * k, at - e * 0.012 * k, S('#8a4d08' if bill is beak else '#2a1a0e', 0.7), seg=12); m.ball(0.027 * k, at - e * 0.004 * k, S('#08080a', 0.05), seg=14)
+        m.ball(0.0085 * k, at + e * 0.017 * k + Vector((0.004, 0, 0.012)) * k, S('#ffffff', 0.2, 0, 0.7), seg=6)
+
+
+def feet(m, k=1.0, gap=0.075, tall=0.09, x=0.0):
+    for s in (-1, 1):
+        m.tube([(x, s * gap, tall * k), (x, s * gap, 0.012)], 0.016 * k, foot, 6)
+        for a in (-26, 0, 26): m.tube([(x, s * gap, 0.012), (x + math.cos(math.radians(a)) * 0.1 * k, s * gap + math.sin(math.radians(a)) * 0.1 * k, 0.008)], 0.008 * k, foot, 5)
+        bm = bmesh.new(); pts = [(-0.02, 0), (0.09, 0.044), (0.075, 0.022), (0.1, 0), (0.075, -0.022), (0.09, -0.044)]; top = [bm.verts.new((x_ * k, y * k, 0.013)) for x_, y in pts]; bot = [bm.verts.new((x_ * k, y * k, 0.002)) for x_, y in pts]
         bm.faces.new(top); bm.faces.new(bot[::-1]); [bm.faces.new((bot[i], bot[(i + 1) % 6], top[(i + 1) % 6], top[i])) for i in range(6)]
-        m.add(bm, foot, (0, s * gap, 0))
+        m.add(bm, foot, (x, s * gap, 0))
+
+
+# the duck you play. Heads turn on their own, so each is a model with its pivot at the neck: here (0.1, 0, 0.34)
+gold_ = down('#e08c0c', '#ffca30', 0.08, 0.42); under = S('#c9820f', 0.85); hy, he = rgb('#ffcf3c'), rgb('#ffdf74')
+m = Model('duck')
+m.blob([(-0.02, 0, 0.2, 0.205, 0.18, 0.14), (0.08, 0, 0.21, 0.14, 0.155, 0.13), (-0.19, 0, 0.26, 0.1, 0.1, 0.07), (0.1, 0, 0.32, 0.1, 0.105, 0.09)], under, 0.024)
+plumage(m, 0.0165, 0.066, 0.0105, 0.016, gold_, back, seed=2, **FLUFF)
+quills(m, [((-0.2, k * 0.018, 0.27 + 0.012 * (3 - abs(k))), (-0.35 + abs(k) * 0.012, k * 0.036, 0.355 + 0.014 * (3 - abs(k))), 0.027, (0.35, 0, 1), rgb('#f2a915'), he, 0.03) for k in range(-3, 4)])
 feet(m)
-# wings: pivot at the shoulder, lying along -X against the body
-for name, s in (('duck_wing_l', 1), ('duck_wing_r', -1)):
-    m = Model(name, ao=False, floor=False); m.blob([(-0.06, s * 0.0, -0.02, 0.12, 0.036, 0.085), (-0.17, s * -0.012, 0.0, 0.08, 0.026, 0.05)], S('#f7b81a', 0.75), 0.022, 0.006, 26, color=fluff('#d5860a', '#ffcc33', -0.1, 0.08))
+m = Model('duck_head', floor=False)
+m.blob([(0, 0, -0.03, 0.095, 0.1, 0.09), (0.03, 0, 0.14, 0.155, 0.15, 0.145), (0.06, 0, 0.1, 0.12, 0.145, 0.1)], under, 0.022)
+radial = lambda p, n: (p - Vector((0.2, 0, 0.12))) + Vector((0, 0, -0.03))
+plumage(m, 0.0145, 0.046, 0.0085, 0.0095, down('#f0a012', '#ffd040', -0.08, 0.2, 0.76), radial, **FLUFF, keep=lambda p, n: not (p.x > 0.15 and abs(p.y) < 0.055 and p.z < 0.17), seed=3)
+quills(m, [((0.02 - k * 0.012, y, 0.275), (-0.05 - k * 0.03, y * 2.4, 0.345 - k * 0.022), 0.014, (1, 0, 0.6), hy, he, -0.03) for k, y in ((0, 0), (1, 0.012), (1, -0.012), (2, 0.004))])
+face(m, (0.03, 0, 0.14), (0.158, 0.153, 0.148), 1.12)
+for name, s in (('duck_wing_l', 1), ('duck_wing_r', -1)):      # pivot at the shoulder, lying along -X against the body
+    m = Model(name, floor=False); out = (0, s, 0.12)
+    m.blob([(-0.06, s * 0.0, -0.02, 0.11, 0.03, 0.08), (-0.15, s * -0.008, -0.005, 0.08, 0.022, 0.05)], under, 0.022)
+    plumage(m, 0.018, 0.06, 0.013, 0.011, down('#eb9a10', '#ffcb34', -0.1, 0.06), lambda p, n: Vector((-1, 0, -0.15)), seed=4, camber=0.2)
+    quills(m, [((-0.09, s * (0.012 + i * 0.002), -0.066 + i * 0.017), (-0.255 - i * 0.012, s * (0.012 + i * 0.002), -0.05 + i * 0.022), 0.02, out, rgb('#f0a313' if i % 2 else '#ffbe2a'), he, 0.012) for i in range(6)])
 
-for name, lo, hi in (('duckling', '#d9920f', '#ffd23a'), ('duckling_gold', '#c9820a', '#ffe27a')):
-    m = Model(name); g = name.endswith('gold')
-    m.blob([(-0.01, 0, 0.105, 0.105, 0.098, 0.08), (-0.11, 0, 0.14, 0.045, 0.045, 0.03), (0.05, 0, 0.17, 0.065, 0.07, 0.05), (0.055, 0, 0.245, 0.098, 0.096, 0.09)], S('#ffd23a', 0.25 if g else 0.8, 0.75 if g else 0, 0.12 if g else 0), 0.021, 0.006, 40, color=fluff(lo, hi, 0.02, 0.28))
-    duckface(m, 0.07, 0.24, 0.7, eye=0.074); feet(m, 0.62, 0.04)
-    for s in (-1, 1): m.ball(0.05, (-0.025, s * 0.098, 0.12), S('#f3bd22', 0.8), (1.25, 0.35, 0.75), 10)
+for name, lo, hi in (('duckling', '#dd920f', '#ffd44a'), ('duckling_gold', '#d08a0a', '#fff0a0')):
+    m = Model(name); g = name.endswith('gold'); skin = S('#d3930f', 0.35 if g else 0.85, 0.6 if g else 0, 0.1 if g else 0)
+    m.blob([(-0.01, 0, 0.11, 0.105, 0.095, 0.08), (-0.1, 0, 0.14, 0.05, 0.05, 0.035), (0.045, 0, 0.17, 0.065, 0.07, 0.05)], skin, 0.021)
+    plumage(m, 0.0205, 0.045, 0.0105, 0.017, down(lo, hi, 0.03, 0.22, 0.74), back, seed=5, rough=0.35 if g else 0.85, **FLUFF)
+    m.blob([(0.055, 0, 0.245, 0.094, 0.092, 0.087)], skin, 0.02)
+    plumage(m, 0.0185, 0.037, 0.0092, 0.0115, down(lo, hi, 0.1, 0.27, 0.78), lambda p, n: (p - Vector((0.16, 0, 0.23))) + Vector((0, 0, -0.02)), keep=lambda p, n: not (p.x > 0.12 and abs(p.y) < 0.036 and p.z < 0.262), seed=6, rough=0.35 if g else 0.85, **FLUFF)
+    face(m, (0.055, 0, 0.245), (0.097, 0.095, 0.09), 0.7); feet(m, 0.62, 0.04)
+m = Model('chick_wing', floor=False); m.blob([(-0.045, 0, -0.012, 0.055, 0.014, 0.034)], S('#e0a01a', 0.85), 0.016); plumage(m, 0.0165, 0.042, 0.01, 0.008, down('#eba51c', '#ffd850', -0.05, 0.02, 0.75), lambda p, n: Vector((-1, 0, -0.2)), seed=7, camber=0.2)
 
-# the hen on the nest: a mottled brown mallard
-def hen(p):
-    k = noise.noise(Vector((p.x * 34, p.y * 34, p.z * 26))); a, b, c = rgb('#4b3120'), rgb('#a57c4e'), rgb('#d9b98a')
-    col = tuple(x + (y - x) * max(0, min(1, 0.5 + k * 1.4)) for x, y in zip(a, b)); return tuple(x + (y - x) * max(0, k - 0.35) * 2 for x, y in zip(col, c))
+# the mother: a brown mallard, every feather dark in the middle with a pale edge. Neck pivot (0.22, 0, 0.42)
+dk, tan, buff = rgb('#2c1a0b'), rgb('#a5743f'), rgb('#cfa86e')
+def scallop(p, t, u, r):
+    pale = mix(tan, buff, 0.25 + r * 0.35 + max(0, 0.24 - p.z) * 3); mid = shadeby(dk, 1.15 + r * 0.45)
+    return mix(shadeby(dk, 0.8), mix(mid, pale, u * 1.0 + max(0, t - 0.86) * 6), 0.25 + t)
+def streak(p, t, u, r):
+    crown = p.z > 0.155 - 0.12 * p.x and abs(p.y) < 0.085; line = abs(p.z - (0.115 + 0.12 * p.x)) < 0.02 and p.x > -0.07
+    c = mix(rgb('#4a2f18'), rgb('#7a5530'), 0.5 + r * 0.5) if crown or line else mix(rgb('#b78c56'), buff, 0.45 + r * 0.45)
+    return mix(shadeby(c, 0.55), c, t * 1.2)
+hide = S('#6d4a2a', 0.85)
 m = Model('hen')
-m.blob([(0, 0, 0.27, 0.3, 0.2, 0.15), (-0.27, 0, 0.32, 0.12, 0.1, 0.06), (0.16, 0, 0.36, 0.1, 0.1, 0.12), (0.22, 0, 0.53, 0.12, 0.105, 0.1)], S('#8a6440', 0.75), 0.022, 0.007, 26, color=hen); duckface(m, 0.22, 0.54, 1.0, S('#c98a2c', 0.4))
-for s in (-1, 1): m.ball(0.17, (-0.07, s * 0.185, 0.3), S('#7a5636', 0.75), (1.35, 0.25, 0.62), 22, (0, -8, 0), color=hen); m.box((0.12, 0.02, 0.05), (-0.17, s * 0.225, 0.29), S('#2a55b8', 0.35, 0.3), 0.01, rot=(0, -8, 0))
+m.blob([(0, 0, 0.27, 0.3, 0.2, 0.165), (0.16, 0, 0.28, 0.17, 0.18, 0.155), (-0.27, 0, 0.32, 0.14, 0.12, 0.07), (0.2, 0, 0.39, 0.1, 0.1, 0.09)], hide, 0.026)
+plumage(m, 0.036, 0.1, 0.031, 0.018, scallop, back, size=lambda p: 1.15 if p.x < 0.1 else 0.8, seed=8)
+quills(m, [((-0.27, k * 0.022, 0.33), (-0.5 + abs(k) * 0.02, k * 0.045, 0.375), 0.034, (0.2, 0, 1), rgb('#5b3c1f'), buff, 0.02) for k in range(-3, 4)])
+feet(m, 1.25, 0.09, 0.12, 0.03)
+m = Model('hen_head', floor=False)
+m.blob([(-0.02, 0, -0.04, 0.09, 0.095, 0.09), (0.01, 0, 0.04, 0.07, 0.07, 0.08), (0.05, 0, 0.13, 0.12, 0.1, 0.098)], hide, 0.022)
+plumage(m, 0.02, 0.046, 0.013, 0.007, streak, lambda p, n: (p - Vector((0.2, 0, 0.12))) + Vector((0, 0, -0.05)), keep=lambda p, n: not (p.x > 0.13 and abs(p.y) < 0.045 and p.z < 0.155), seed=9)
+face(m, (0.05, 0, 0.13), (0.123, 0.103, 0.1), 0.95, S('#c9822a', 0.4), (0.5, 0.75, 0.3))
+for name, s in (('hen_wing_l', 1), ('hen_wing_r', -1)):       # pivot at the shoulder (0.12, 0.19, 0.33)
+    m = Model(name, floor=False); out = (0, s, 0.2)
+    m.blob([(-0.1, 0, -0.02, 0.17, 0.034, 0.1), (-0.25, s * -0.012, 0.0, 0.12, 0.026, 0.065)], hide, 0.028)
+    plumage(m, 0.034, 0.1, 0.031, 0.013, scallop, lambda p, n: Vector((-1, 0, -0.1)), seed=10)
+    quills(m, [((-0.16, s * (0.016 + i * 0.002), -0.085 + i * 0.02), (-0.41 - i * 0.02, s * (0.014 + i * 0.002), -0.06 + i * 0.027), 0.026, out, rgb('#2456c9') if i in (1, 2) else rgb('#4a2f18'), rgb('#f1eee4') if i in (0, 3) else rgb('#2b62d8') if i in (1, 2) else buff, 0.012) for i in range(7)])
+
+m = Model('feather', ao=False, floor=False)     # a loose one, tinted by the game
+vanes = Vanes(); w_ = rgb('#ffffff'); g_ = rgb('#cfc9bd')
+vanes.strip([(Vector((-0.08 + 0.16 * t, 0, 0.02 * math.sin(t * math.pi))), Vector((0, 0.026 * k, 0)), Vector((0, 0, 0.006)), g_, w_) for t, k in ((0, 0.06), (0.2, 0.6), (0.55, 1), (0.85, 0.75), (1, 0.08))])
+cols_ = vanes.cols; m.add(vanes.bm, S('#ffffff', 0.8, 0, 0, 1), smooth=180, color=lambda p: cols_[tuple(round(x, 5) for x in p)])
 m = Model('nest')
 r2 = random.Random(5)
 for i in range(190):

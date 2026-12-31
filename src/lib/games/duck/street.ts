@@ -2,7 +2,8 @@
 // `reach` follows which columns a duck could be standing on, and no row of obstacles may cut them all off.
 export const HALF = 6;           // columns run -6 … 6
 export const LOOP = 36;          // a lane's traffic wraps round this length, out of sight at both ends
-export const TRAIN = 18;         // a train's length
+export const TRAIN = 30;         // a train's length: five cars
+export const TRAIN_SPEED = 44;   // tiles a second: gone in under two
 
 export type Ground = 'walk' | 'road' | 'rail' | 'river' | 'pads' | 'grass' | 'bike' | 'market' | 'works';
 export type Place = 'Downtown' | 'Roadworks' | 'Night Market' | 'Canal Street' | 'Rush Hour';
@@ -14,8 +15,9 @@ export type Row = {
   index: number; ground: Ground; place: Place; banner?: string; dark: boolean;
   props: Prop[]; blocked: Set<number>; items: { kind: ItemKind; col: number }[];
   lane?: { dir: 1 | -1; speed: number; phase: number; movers: Mover[] };
-  rail?: { dir: 1 | -1; period: number; clock: number };
-  pads?: Set<number>; nest?: number; first?: boolean; last?: boolean;
+  rail?: { dir: 1 | -1; period: number; clock: number; ding?: number; horn?: boolean; passed?: boolean };
+  pads?: Set<number>; sunk?: Map<number, number>;     // how far under each lily pad is, 0 … 1
+  nest?: number; first?: boolean; last?: boolean;
 };
 
 export function createRandom(seed: number) {
@@ -29,8 +31,8 @@ export type Random = ReturnType<typeof createRandom>;
 
 const wrap = (x: number) => ((x + LOOP / 2) % LOOP + LOOP) % LOOP - LOOP / 2;
 export const moverX = (row: Row, mover: Mover) => wrap(mover.at + row.lane!.phase);
-export const railX = (rail: NonNullable<Row['rail']>) => { const t = rail.clock - rail.period; return t < 0 ? null : rail.dir * (t * 27 - 20 - TRAIN / 2); };
-export const RAIL_WARNING = 2;
+export const railX = (rail: NonNullable<Row['rail']>) => { const t = rail.clock - rail.period; return t < 0 ? null : rail.dir * (t * TRAIN_SPEED - 20 - TRAIN / 2); };
+export const RAIL_WARNING = 2.4;     // seconds of lights and bell before the train is even in sight
 export const isWater = (row: Row) => row.ground === 'river' || row.ground === 'pads';
 export const isSafe = (g: Ground) => g === 'walk' || g === 'grass' || g === 'market' || g === 'works';
 

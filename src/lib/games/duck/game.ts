@@ -1,16 +1,16 @@
 // The rules of Duck Crossing, with no graphics: hops, traffic, floating logs, ducklings, power-ups and the hawk.
-import { HALF, TRAIN, createStreet, isWater, moverX, railX, RAIL_WARNING, type ItemKind, type Mover, type Power, type Row } from './street';
+import { HALF, TRAIN, TRAIN_SPEED, createStreet, isWater, moverX, railX, RAIL_WARNING, type ItemKind, type Mover, type Power, type Row } from './street';
 
 export type Mode = 'gentle' | 'city';
 export type Dir = 'up' | 'down' | 'left' | 'right';
-export type End = 'traffic' | 'train' | 'water' | 'hawk';
+export type End = 'traffic' | 'train' | 'water' | 'sunk' | 'hawk';
 export type DuckEvent =
   | { type: 'hop' } | { type: 'bump' } | { type: 'land'; row: Row } | { type: 'step'; points: number }
   | { type: 'pick'; kind: ItemKind; x: number; row: number } | { type: 'join'; from: { x: number; row: number }[] }
   | { type: 'nest'; count: number; points: number; x: number; row: number } | { type: 'saved' } | { type: 'banner'; text: string }
-  | { type: 'warning'; row: number } | { type: 'train'; row: number } | { type: 'hawk-near' } | { type: 'over'; how: End };
+  | { type: 'sinking'; deep: number } | { type: 'bell' | 'horn'; away: number } | { type: 'train'; away: number; dir: 1 | -1 } | { type: 'hawk-near' } | { type: 'over'; how: End };
 
-export const HOP = 0.15, BEHIND = 4.4, WHISTLE = 5.5, BOOTS = 9;
+export const HOP = 0.15, BEHIND = 4.4, WHISTLE = 5.5, BOOTS = 9, SINK = { city: 1.9, gentle: 3.8 };     // seconds a lily pad holds her
 const DUCK = 0.2, DIRS: Record<Dir, [number, number]> = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -22,7 +22,7 @@ export function createGame(seed: number, mode: Mode = 'city') {
     points: 0, steps: 0, home: 0, ducklings: [] as ('duckling' | 'gold')[], pot: 0,
     umbrella: mode === 'gentle', whistle: 0, boots: 0, safe: 0, traffic: 1, hawk: 0
   };
-  let queued: Dir | null = null, hawkCried = false;
+  let queued: Dir | null = null, hawkCried = false, gurgle = 0;
   const emit = (e: DuckEvent) => events.push(e);
   const at = (i: number) => street.row(i)!;
 
@@ -101,11 +101,22 @@ export function createGame(seed: number, mode: Mode = 'city') {
     for (const row of street.rows.values()) {
       if (row.lane) row.lane.phase += row.lane.dir * row.lane.speed * dt * (row.ground === 'river' ? 1 : state.traffic);
       if (row.rail) {
-        const r = row.rail, before = r.clock; r.clock += dt;
-        const near = row.index > state.camera - 5 && row.index < state.camera + 9;
-        if (near && before < r.period - RAIL_WARNING && r.clock >= r.period - RAIL_WARNING) emit({ type: 'warning', row: row.index });
-        if (near && before < r.period && r.clock >= r.period) emit({ type: 'train', row: row.index });
-        if (r.clock > r.period + (40 + TRAIN) / 27) r.clock = 0;
+        const r = row.rail, away = Math.abs(row.index - duck.row); r.clock += dt;
+        // the bell rings for as long as the lights flash, however late the crossing comes into view
+        if (row.index > state.camera - 5 && row.index < state.camera + 13 && r.clock >= r.period - RAIL_WARNING) {
+          if (r.clock >= (r.ding ?? 0)) { r.ding = r.clock + 0.3; emit({ type: 'bell', away }); }
+          if (!r.horn && r.clock >= r.period - 1.1 && r.clock < r.period + 0.3) { r.horn = true; emit({ type: 'horn', away }); }
+          if (!r.passed && r.clock >= r.period && r.clock < r.period + 0.4) { r.passed = true; emit({ type: 'train', away, dir: r.dir }); }
+        }
+        if (r.clock > r.period + (40 + TRAIN) / TRAIN_SPEED) { r.clock = 0; r.ding = undefined; r.horn = r.passed = false; }
+      }
+      // a lily pad goes under while she stands on it, and floats back up once she's gone
+      if (row.pads) for (const c of row.pads) {
+        const on = duck.row === row.index && duck.hop === 1 && Math.round(duck.x) === c && !state.boots && !state.over, was = row.sunk?.get(c) ?? 0;
+        if (!on && !was) continue;
+        const now = clamp(was + (on ? dt / SINK[mode] : state.over === 'sunk' ? 0 : -dt / 1.4), 0, 1); (row.sunk ??= new Map()).set(c, now);
+        if (on && now > 0.3 && state.time > gurgle) { gurgle = state.time + 0.42 - now * 0.2; emit({ type: 'sinking', deep: now }); }
+        if (on && now === 1) end('sunk');
       }
     }
     if (state.over) return;

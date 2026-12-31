@@ -149,11 +149,10 @@ export async function loadModels(url: string, scene: THREE.Object3D) {
     const g = new THREE.BufferGeometry(), o = base + at;
     g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(data, o, verts * 4), 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(data, o + verts * 8, verts * 4), 4, true));
     g.setAttribute('tone', new THREE.BufferAttribute(new Uint8Array(data, o + verts * 12, verts * 4), 4, true)); g.setAttribute('surf', new THREE.BufferAttribute(new Uint8Array(data, o + verts * 16, verts * 4), 4, true));
-    g.setIndex(new THREE.BufferAttribute(new Uint16Array(data, o + verts * 20, count), 1)); batches[name] = new Batch(scene, g, /duck|hen|nest|hawk|umbrella|whistle|bread|boots|turtle|lantern|lotus|lily/.test(name) ? bare : /taxi|sedan|police|suv|truck|bus|scooter|train/.test(name) ? cars : material, scale);
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(data, o + verts * 20, count), 1)); batches[name] = new Batch(scene, g, /duck|hen|chick|feather|nest|hawk|umbrella|whistle|bread|boots|turtle|lantern|lotus|lily/.test(name) ? bare : /taxi|sedan|police|suv|truck|bus|scooter|train/.test(name) ? cars : material, scale);
   }
   batches.dash = new Batch(scene, plainBox(1, 0.012, 0.07, '#8f928c', 0.55), bare, 1, false);
   batches.rope = new Batch(scene, plainBox(1, 0.02, 0.02, '#15110f', 0.9), material, 1, false);
-  batches.feather = new Batch(scene, plainBox(0.15, 0.006, 0.045, '#ffffff', 0.8), bare, 1, false);
   const matrixOf = (x: number, y: number, z: number, turn = 0, size = 1, tilt = 0, roll = 0) => m4.compose(p3.set(x, y, z), q.setFromEuler(e.set(roll, turn, tilt)), s3.setScalar(size));
   const scaled = new THREE.Matrix4(), view = { x: 0, reach: 20 };     // nothing further off to the side than this is drawn
   return {
@@ -201,10 +200,17 @@ export function createGlows(scene: THREE.Scene) {
     vertexShader: 'varying vec2 u; varying vec3 c; void main(){ u = position.xy; c = instanceColor; vec4 v = modelViewMatrix * (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)); float s = instanceMatrix[0][0]; v.xy += position.xy * s; v.z += 0.12; gl_Position = projectionMatrix * v; }',
     fragmentShader: 'varying vec2 u; varying vec3 c; void main(){ float d = max(0.0, 1.0 - length(u)); gl_FragColor = vec4(c * (d * d * d * 0.55 + pow(d, 9.0) * 1.8), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
   });
-  const batch = new Batch(scene, new THREE.PlaneGeometry(2, 2), material, 1, false), tint = new THREE.Color();
+  // ripples: thin rings lying flat on the water or a wet street
+  const flat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 u; varying vec3 c; void main(){ u = position.xz; c = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * (instanceMatrix * vec4(position, 1.0)); }',
+    fragmentShader: 'varying vec2 u; varying vec3 c; void main(){ float d = length(u); gl_FragColor = vec4(c * (exp(-pow((d - 0.88) * 26.0, 2.0)) + 0.4 * exp(-pow((d - 0.6) * 22.0, 2.0))), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
+  });
+  const batch = new Batch(scene, new THREE.PlaneGeometry(2, 2), material, 1, false), ripples = new Batch(scene, new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), flat, 1, false), tint = new THREE.Color();
   return {
     add(x: number, y: number, z: number, size: number, color: THREE.Color, power = 1) { if (power > 0.003) batch.add(m4.makeScale(size, size, size).setPosition(x, y, z), tint.copy(color).multiplyScalar(power)); },
-    clear: () => batch.clear(), flush: () => { batch.flush(); batch.mesh.renderOrder = 5; batch.mesh.receiveShadow = false; }, dispose() { batch.dispose(); material.dispose(); }
+    ripple(x: number, y: number, z: number, size: number, color: THREE.Color, power = 1) { if (power > 0.003) ripples.add(m4.makeScale(size, 1, size).setPosition(x, y, z), tint.copy(color).multiplyScalar(power)); },
+    clear: () => { batch.clear(); ripples.clear(); }, flush: () => { batch.flush(); ripples.flush(); batch.mesh.renderOrder = 5; ripples.mesh.renderOrder = 4; batch.mesh.receiveShadow = ripples.mesh.receiveShadow = false; }, dispose() { batch.dispose(); ripples.dispose(); material.dispose(); flat.dispose(); }
   };
 }
 

@@ -31,6 +31,26 @@ describe('the street', () => {
   });
 });
 
+describe('lily pads and trains', () => {
+  const onPad = (mode: 'city' | 'gentle' = 'city') => { const g = quiet(mode); Object.assign(g.street.row(1)!, { ground: 'pads', pads: new Set([0, 1]) }); hop(g); return g; };
+  it('a pad sinks under her, sooner in the city', () => {
+    const g = onPad(), out = run(g, 2); expect(g.over).toBe('sunk'); expect(out.some(e => e.type === 'sinking')).toBe(true);
+    const slow = onPad('gentle'); run(slow, 2.5); expect(slow.over).toBe(null);
+  });
+  it('floats back up once she hops off, and holds her in wellies', () => {
+    const g = onPad(); run(g, 1.2); expect(g.street.row(1)!.sunk!.get(0)).toBeGreaterThan(0.5);
+    hop(g, 'right'); run(g, 1.2); expect(g.over).toBe(null); expect(g.street.row(1)!.sunk!.get(0)).toBeLessThan(0.1);
+    const w = onPad(); w.boots = 5; run(w, 3); expect(w.over).toBe(null);
+  });
+  it('the bell rings, then the horn, well before the train; it works even if the crossing appears late', () => {
+    for (const late of [0, 1.2]) {
+      const g = quiet(); Object.assign(g.street.row(4)!, { ground: 'rail', rail: { dir: 1, period: 5, clock: 2.6 + late } });
+      const seen: string[] = [], when: Record<string, number> = {}; for (let t = 0; t < 4; t += 1 / 60) for (const e of g.update(1 / 60)) { seen.push(e.type); when[e.type] ??= t; }
+      expect(seen.filter(e => e === 'bell').length).toBeGreaterThan(6); expect(when.bell).toBeLessThan(0.1); expect(when.train - when.horn).toBeGreaterThan(0.9); expect(seen.filter(e => e === 'train').length).toBe(1);
+    }
+  });
+});
+
 describe('the duck', () => {
   it('scores a point a row, once', () => { const g = quiet(); hop(g); hop(g); hop(g, 'down'); hop(g); expect(g.points).toBe(2); });
   it('is stopped by things in the way', () => { const g = quiet(); g.street.row(1)!.blocked.add(0); expect(hop(g).some(e => e.type === 'bump')).toBe(true); expect(g.duck.row).toBe(0); });

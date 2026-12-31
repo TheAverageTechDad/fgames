@@ -23,8 +23,14 @@ In dev, `?seed=7&mood=snow` fixes a run and `window.duck` holds the scene (`duck
 
 Made in Blender by `scripts/duck/models.py`, ambient occlusion baked in:
 
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python scripts/duck/models.py -- static/duck/models-v1.bin
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python scripts/duck/models.py -- static/duck/models-v2.bin
 
 Once it has shipped, give a changed file a new name (`models-v2.bin`) and update `MODELS` in `scene.ts`; the service worker serves the old copy for one visit otherwise. The arcade card is a shot of the game itself.
 
 Verify: `pnpm check`, `pnpm test`, `pnpm build`.
+
+## Pads, trains and birds
+
+- A lily pad holds her for `SINK` seconds (`game.ts`), rocking and bubbling first, then floats back up once she's off. Wellies keep it up.
+- A crossing flashes and rings for `RAIL_WARNING` seconds (`street.ts`) before the train appears. The horn sounds 1.1 seconds before. The bell is re-struck from the crossing's state, so it's heard even when the crossing comes into view mid-warning.
+- Birds are bodies with feathers laid over them by `plumage()` in `models.py`. Heads and wings are separate models on their own pivots, posed in `scene.ts` (`drawDuck`, `drawHen`, `drawChick`).
