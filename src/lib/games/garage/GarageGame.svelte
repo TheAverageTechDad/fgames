@@ -263,7 +263,7 @@
 
 <style>
   .garage-surround{height:100dvh;overflow:hidden;display:flex;justify-content:center;background:#3b4651;color:var(--ink)}
-  .garage-shell{position:relative;width:100%;max-width:520px;height:100%;isolation:isolate;overflow:hidden;background:#d9d2c3;touch-action:none;-webkit-user-select:none;user-select:none;--top:max(12px,env(safe-area-inset-top))}
+  .garage-shell{position:relative;width:100%;height:100%;isolation:isolate;overflow:hidden;background:#d9d2c3;touch-action:none;-webkit-user-select:none;user-select:none;--top:max(12px,env(safe-area-inset-top))}
   .garage-world{position:absolute;inset:0}.garage-world :global(canvas){display:block;width:100%;height:100%;outline:none;touch-action:none}
   .garage-overlay{position:absolute;inset:0;pointer-events:none;z-index:2}
 
@@ -299,7 +299,7 @@
   .mode-badge{display:grid;place-items:center;width:36px;height:36px;min-width:36px;border-radius:50%;background:#ffd36b;border:2px solid var(--ink)}
   .mode:nth-child(2) .mode-badge{background:#86ceff}.mode:nth-child(3) .mode-badge{background:#ff9a7a}
   .mode-text{display:flex;flex-direction:column;gap:1px}.mode-text b{font-family:'Luckiest Guy',cursive;font-weight:400;font-size:19px;letter-spacing:.02em}.mode-text small{font-size:13px;color:var(--ink-soft)}
-  .tray{display:flex;gap:8px;width:calc(100% + 24px);margin:0 -12px;padding:12px 12px 6px;overflow-x:auto;scroll-snap-type:x proximity;touch-action:pan-x;scrollbar-width:none;align-items:flex-end}
+  .tray{display:flex;gap:8px;width:calc(100% + 24px);margin:0 -12px;padding:12px 12px 6px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:12px;touch-action:pan-x;scrollbar-width:none;align-items:flex-end}
   .tray::-webkit-scrollbar{display:none}
   .tile{position:relative;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;min-height:62px;padding:3px;border:0;border-radius:16px;background:#fff6e6e6;box-shadow:0 2px 0 #241b3a33;scroll-snap-align:start;touch-action:pan-x;color:var(--ink);transition:transform .15s,background .15s}
   .tile img{width:56px;height:56px;border-radius:12px;pointer-events:none;-webkit-user-drag:none}
@@ -351,15 +351,24 @@
   @keyframes shake{25%{translate:-2px 0}75%{translate:2px 0}}@keyframes fade{0%{opacity:0}40%,60%{opacity:1}100%{opacity:1}}@keyframes turn{to{rotate:360deg}}
   @keyframes bolt{50%{box-shadow:0 4px 0 #241b3a88,0 0 0 12px #ffd36b00;transform:scale(1.08)}0%,100%{box-shadow:0 4px 0 #241b3a88,0 0 0 0 #ffd36baa}}
   @keyframes bolt-done{0%{transform:scale(1)}40%{transform:scale(1.3) rotate(90deg)}100%{transform:scale(.2) rotate(180deg);opacity:0}}
-  @media(min-width:600px){.garage-surround{padding:14px}.garage-shell{height:min(960px,calc(100dvh - 28px));border-radius:28px;box-shadow:0 12px 50px #12182066;border:3px solid #2a323b}}
+  /* Tablets and desktops: the HUD a size up. Scaled, not zoomed, so what the game measures (coin flights) stays true. */
+  @media(min-width:600px) and (min-height:601px){
+    .garage-header{transform:scale(1.35);transform-origin:top left;right:auto;width:calc(100% / 1.35)}
+    .garage-bottom{transform:scale(1.35);transform-origin:bottom left;right:auto;width:calc((100% - 24px) / 1.35)}
+    .tray{justify-content:safe center}.tip{top:calc(var(--top) + 84px);font-size:19px;max-width:min(88%,560px)}.tip b{font-size:23px}
+    .finish .card,.garage-pause{zoom:1.35}.save-warning{top:calc(var(--top) + 84px);font-size:16px}
+  }
+  /* Sideways, the three modes stand in a row so the card stays low and the bike shows above it. */
+  @media(orientation:landscape){
+    .modes{flex-direction:row}.mode{flex-direction:column;text-align:center;gap:4px;padding:6px}.mode-text small{font-size:11px}.card.home{max-width:620px}
+  }
   /* A phone on its side: the bike fills the screen; cards shrink and sit low; the pedal moves to the thumb. */
   @media(orientation:landscape) and (max-height:600px){
-    .garage-surround{padding:0}.garage-shell{max-width:none;height:100%;border:0;border-radius:0;box-shadow:none;--top:max(8px,env(safe-area-inset-top))}
+    .garage-shell{--top:max(8px,env(safe-area-inset-top))}
     .garage-header{padding:var(--top) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left))}
     .garage-bottom{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}
     .card{max-width:380px;padding:8px 14px 10px;gap:3px}.card h2{font-size:22px}.toy-button.big{min-height:48px;font-size:19px;margin-top:2px}
     .pedal{width:96px;height:96px;font-size:22px}.swatch{width:40px;height:40px}
-    .modes{flex-direction:row}.mode{flex-direction:column;text-align:center;gap:4px;padding:6px}.mode-text small{font-size:11px}.card.home{max-width:620px}
     .tile{width:54px;min-height:54px}.tile img{width:48px;height:48px}
     /* building from the tray: the parts stand in a thin column down the right, the bike gets the rest */
     .tray{position:fixed;top:calc(var(--top) + 50px);bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right));width:66px;margin:0;padding:12px 6px 8px;align-items:center;

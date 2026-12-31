@@ -95,7 +95,7 @@
 
 <style>
   .hoops-surround{height:100dvh;overflow:hidden;display:flex;justify-content:center;background:#7d5a3c;color:#3b2a1d}
-  .hoops-shell{position:relative;width:100%;max-width:500px;height:100%;isolation:isolate;overflow:hidden;background:#f2cf98;touch-action:none;-webkit-user-select:none;user-select:none;--hoops-top:max(12px,env(safe-area-inset-top))}
+  .hoops-shell{position:relative;width:100%;height:100%;isolation:isolate;overflow:hidden;background:#f2cf98;touch-action:none;-webkit-user-select:none;user-select:none;--hoops-top:max(12px,env(safe-area-inset-top))}
   .hoops-world{position:absolute;inset:0;overflow:hidden}.hoops-world :global(canvas){display:block;width:100%;height:100%;outline:none;touch-action:none}
   .hoops-header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:var(--hoops-top) 15px 12px;pointer-events:none}.hoops-header>*{pointer-events:auto}
   .hoops-round{width:43px;height:43px;min-width:43px;border:2px solid #6b4a2f;border-radius:50%;background:#fff6df;box-shadow:0 3px 0 #6b4a2f66;display:grid;place-items:center;color:#5a3d26;padding:8px}.hoops-round:active{transform:translateY(2px);box-shadow:none}.hoops-round.small{width:38px;height:38px;min-width:38px}
@@ -111,11 +111,14 @@
   .hoops-pause{margin:auto;width:calc(100% - 40px);max-width:350px;border:3px solid #6b4a2f;border-radius:25px;padding:25px;background:#fff7e3;color:#3b2a1d;box-shadow:0 7px 0 #6b4a2f44}.hoops-pause::backdrop{background:#3b2a1d99}.hoops-pause h2{font-size:30px}.hoops-pause p{font-size:14px;margin:12px 0 20px;color:#8a6a4c}.hoops-pause button{width:100%;margin-top:12px}
   .hoops-world :global(.hoops-joystick){position:absolute;display:none;width:100px;height:100px;margin:-50px;border:2px solid #fff8e899;background:#fff8e82b;border-radius:50%;pointer-events:none;z-index:4}.hoops-world :global(.hoops-joystick>div){position:absolute;left:30px;top:30px;width:36px;height:36px;background:#fff8e8c9;border:2px solid #ffffffc9;border-radius:50%}
   @keyframes pop{0%{opacity:0;scale:.6}20%{opacity:1;scale:1.15}70%{opacity:1;scale:1}100%{opacity:0;translate:0 -20px}}
-  @media(min-width:600px){.hoops-surround{padding:14px}.hoops-shell{height:min(960px,calc(100dvh - 28px));border-radius:28px;box-shadow:0 12px 50px #3b2a1d66;border:3px solid #6b4a2f}}
+  /* Tablets and desktops: the HUD a size up. Scaled, not zoomed, so what the game measures (coin flights) stays true. */
+  @media(min-width:600px) and (min-height:601px){
+    .hoops-header{transform:scale(1.35);transform-origin:top left;right:auto;width:calc(100% / 1.35)}
+    .hoops-hint{font-size:21px;bottom:max(28px,env(safe-area-inset-bottom))}.hoops-pop{font-size:72px}.hoops-pause{zoom:1.35}.hoops-loading h2{font-size:48px}.hoops-loading p{font-size:22px}
+  }
   /* A phone on its side: the court fills the whole screen (notch-safe); the pause card widens and sheds its tall stack. */
   @media(orientation:landscape) and (max-height:600px){
-    .hoops-surround{padding:0;background:#f2cf98}
-    .hoops-shell{max-width:none;height:100%;border:0;border-radius:0;box-shadow:none;--hoops-top:max(10px,env(safe-area-inset-top))}
+    .hoops-shell{--hoops-top:max(10px,env(safe-area-inset-top))}
     /* The score moves out from over the backboard, to sit beside the back button. */
     .hoops-header{justify-content:flex-start;gap:10px;padding:var(--hoops-top) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
     .hoops-header .small{margin-left:auto}
@@ -128,5 +131,6 @@
     .hoops-switches{grid-column:1 / -1}
     .hoops-pause button{margin-top:12px}
   }
+  @media(orientation:landscape) and (min-height:601px){.hoops-header{justify-content:flex-start}.hoops-header .small{margin-left:auto}}
   @media(prefers-reduced-motion:reduce){.hoops-pop,.hoops-hint{animation:none}}
 </style>

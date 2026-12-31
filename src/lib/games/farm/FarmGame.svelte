@@ -219,7 +219,7 @@
 
 <style>
   .farm-surround{height:100dvh;overflow:hidden;display:flex;justify-content:center;background:#456c3d;color:#294d35}
-  .farm-shell{position:relative;width:100%;max-width:500px;height:100%;isolation:isolate;overflow:hidden;background:#8db75b;touch-action:none;-webkit-user-select:none;user-select:none}
+  .farm-shell{position:relative;width:100%;height:100%;isolation:isolate;overflow:hidden;background:#8db75b;touch-action:none;-webkit-user-select:none;user-select:none}
   .farm-world{position:absolute;inset:0;overflow:hidden}.farm-world :global(canvas){display:block;width:100%;height:100%;outline:none;touch-action:none}
   /* The same top inset as the puzzle games' header, so the back button and wallet sit on the same line. */
   .farm-shell{--farm-top:max(12px,env(safe-area-inset-top))}
@@ -256,13 +256,18 @@
   .money-flight{position:absolute;pointer-events:none}.money-flight>.coin-icon{position:absolute;animation:coin-travel .55s var(--delay) cubic-bezier(.4,0,.8,1) both;opacity:0}.money-flight.pay>.coin-icon{width:22px;height:22px;margin:-11px;animation-duration:.6s}
   .farm-world :global(.farm-joystick){position:absolute;display:none;width:100px;height:100px;margin:-50px;border:2px solid #fff8e899;background:#fff8e82b;border-radius:50%;pointer-events:none;z-index:4}.farm-world :global(.farm-joystick>div){position:absolute;left:30px;top:30px;width:36px;height:36px;background:#fff8e8c9;border:2px solid #ffffffc9;border-radius:50%}
   @keyframes toast-pop{from{opacity:0;translate:0 10px;scale:.9}to{opacity:1;translate:0 0;scale:1}}@keyframes coin-travel{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.7)}}@keyframes hint-life{0%{opacity:0;translate:-8px 0}6%,88%{opacity:1;translate:0 0}100%{opacity:0}}@keyframes basket-full{50%{scale:1.06}}
-  @media(min-width:600px){.farm-surround{padding:14px}.farm-shell{height:min(960px,calc(100dvh - 28px));border-radius:28px;box-shadow:0 12px 50px #1c362e66;border:3px solid #365437}}
+  /* Tablets and desktops: the HUD a size up. Scaled, not zoomed, so what the game measures (coin flights) stays true. */
+  @media(min-width:600px) and (min-height:601px){
+    .farm-header{transform:scale(1.35);transform-origin:top left;right:auto;width:calc(100% / 1.35)}
+    .farm-bottom{transform:scale(1.35);transform-origin:bottom left;right:auto;width:calc((100% - 32px) / 1.35)}
+    .farm-toast{font-size:24px;top:20%}.farm-toast.big{font-size:32px}
+    .farm-shop{left:auto;right:20px;bottom:24px;width:360px;max-height:58%;zoom:1.3}@media(orientation:portrait){.farm-shop{max-height:42%}}.farm-pause{zoom:1.35}.farm-loading h2{font-size:44px}.farm-loading p{font-size:22px}
+  }
   @media(max-height:720px){.farm-toast{top:20%}}
   /* A phone on its side: the farm fills the whole screen (notch-safe). The HUD becomes one slim row along the top, the shop
      docks down the right edge beside her, and the pause card goes two columns. */
   @media(orientation:landscape) and (max-height:600px){
-    .farm-surround{padding:0;background:#8db75b}
-    .farm-shell{max-width:none;height:100%;border:0;border-radius:0;box-shadow:none;--farm-top:max(10px,env(safe-area-inset-top))}
+    .farm-shell{--farm-top:max(10px,env(safe-area-inset-top))}
     .farm-header{align-items:center;padding:var(--farm-top) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
     .farm-status{flex-direction:row;align-items:center;gap:10px;padding-top:0}
     .farm-goal{width:min(100%,240px)}

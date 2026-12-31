@@ -142,13 +142,20 @@
   .earned,.opened{font-size:17px;color:var(--ink-soft)}
   .earned b,.opened b{font-family:'Andika',sans-serif;font-weight:700;color:var(--ink);word-spacing:.2em}
   .opened{color:var(--grape-lip)}
+  @media (min-width:600px) and (min-height:601px){
+    .phonics-header{padding:max(20px,env(safe-area-inset-top)) 28px 4px}
+    .progress{gap:14px}.progress li{width:20px;height:20px;border-width:3px}
+    .sound-tip{font-size:18px;padding:10px 20px}
+    .phonics-screen :global(:is(.modal-card,.win-card)){max-width:560px}
+    .reveal-choice legend{font-size:18px}.reveal-choice label{padding:12px 16px}.reveal-choice b{font-size:21px}.reveal-choice small,.setting-row small{font-size:16px}
+    .read-words small{font-size:24px}.earned,.opened{font-size:21px}
+  }
   @keyframes word-in{from{opacity:0;transform:translateY(10px) scale(.8)}}
   @media (prefers-reduced-motion:reduce){.read-words button{animation:none}}
 
   /* A phone on its side: the game fills the whole screen (notch-safe), the header gets slimmer, and the cards that sat
      in a stack go side by side. The size cut-off matches the arcade menu's landscape layout. */
   @media (orientation:landscape) and (max-height:600px){
-    .app-shell.phonics-screen{max-width:none;height:100dvh;border:0;border-radius:0;box-shadow:none}
     .phonics-header{padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
     .sound-tip{position:absolute;z-index:5;left:max(16px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));min-height:36px;padding:6px 12px;font-size:13px}
     .phonics-screen :global(.modal-overlay){padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}

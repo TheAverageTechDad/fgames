@@ -33,7 +33,7 @@
  const TITLES:Record<Game,string>={nuts:'Nuts & Bolts',escape:'Escape',words:'Word Wheel'};
 </script>
 <svelte:head><title>{screen==='home'?'Offline Games':`${TITLES[selectedGame]} · Offline Games`}</title></svelte:head>
-<div class="app-surround"><div class="app-shell" class:home-shell={screen==='home'}>
+<div class="app-surround"><div class="app-shell">
  {#key `${screen}-${selectedGame}`}
  <div class="screen-transition">
  {#if screen==='home'}

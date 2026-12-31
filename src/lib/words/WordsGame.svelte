@@ -251,7 +251,7 @@
 	.words-screen :global(.field-tip.bad){color:#a3261f}
 	/* The board is sized from the space it has: whichever of width, height or 54px gives the smaller square cell. */
 	.words-field{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 16px;position:relative;container-type:size}
-	.word-grid{--cell:min(calc((100cqw - (var(--cols) - 1) * 5px) / var(--cols)),calc((100cqh - (var(--rows) - 1) * 5px) / var(--rows)),54px);
+	.word-grid{--cell:min(calc((100cqw - (var(--cols) - 1) * 5px) / var(--cols)),calc((100cqh - (var(--rows) - 1) * 5px) / var(--rows)),var(--cap,54px));
 		display:grid;grid-template-columns:repeat(var(--cols),var(--cell));grid-template-rows:repeat(var(--rows),var(--cell));gap:5px}
 	.cell{display:grid;place-items:center;padding:0;border:3px solid var(--ink);border-radius:11px;background:var(--cream);box-shadow:0 3px 0 #241b3a26;
 		font-family:'Luckiest Guy',cursive;font-size:calc(var(--cell) * .56);line-height:1;color:var(--ink)}
@@ -271,24 +271,29 @@
 	.wheel-area{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 0 0;position:relative}
 	.traced{position:absolute;top:-16px;padding:4px 16px;border:3px solid var(--ink);border-radius:99px;background:var(--cream);
 		font-family:'Luckiest Guy',cursive;font-size:22px;letter-spacing:.06em;z-index:2}
-	.wheel{position:relative;width:min(66vw,250px);aspect-ratio:1;border-radius:50%;border:3px solid var(--ink);
+	.wheel{position:relative;container-type:inline-size;width:min(66vw,250px);aspect-ratio:1;border-radius:50%;border:3px solid var(--ink);
 		background:radial-gradient(circle at 50% 30%,#fffdf7,var(--cream-bottom));box-shadow:0 5px 0 var(--ink);touch-action:none}
 	.trace{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 	.trace polyline{fill:none;stroke:var(--grape-bottom);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 	.wheel-letter{position:absolute;translate:-50% -50%;width:21%;aspect-ratio:1;display:grid;place-items:center;padding:0;
 		border:3px solid var(--ink);border-radius:50%;background:var(--cream);color:var(--ink);
-		font-family:'Luckiest Guy',cursive;font-size:clamp(18px,6vw,30px);line-height:1;transition:background 120ms,scale 120ms}
+		font-family:'Luckiest Guy',cursive;font-size:12cqw;line-height:1;transition:background 120ms,scale 120ms}
 	.wheel-letter.on{background:linear-gradient(var(--grape-top),var(--grape-bottom));color:var(--cream);scale:1.12}
 	.wheel.shake{animation:wheel-shake 400ms ease-out}
 	@keyframes wheel-shake{20%,60%{transform:translateX(-7px) rotate(-1.5deg)}40%,80%{transform:translateX(7px) rotate(1.5deg)}}
 
 	@media(max-height:700px){.wheel{width:min(54vw,200px)}.traced{font-size:19px}}
-	/* A phone on its side: board and wheel go side by side so neither gets squashed. */
-	@media (orientation:landscape) and (max-height:600px){
-		.words-screen{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr}
-		.words-screen :global(.play-header){grid-column:1 / -1}
-		.wheel-area{justify-content:center;padding-right:12px}
-		.wheel{width:min(34vw,190px)}
-		.words-screen :global(.play-controls){grid-column:2;flex-direction:row;padding-top:0}
+	@media(min-width:600px) and (min-height:601px){
+		.words-field{--cap:92px}.wheel{width:min(56vw,40dvh,440px)}.traced{font-size:34px;top:-28px}
+		.star-count{font-size:22px;padding:4px 16px 4px 12px}.meaning-card h2{font-size:38px}
+	}
+	/* Sideways: board and wheel go side by side, with the wheel's controls under it, so neither gets squashed. */
+	@media (orientation:landscape){
+		.words-screen{grid-template:minmax(0,1fr) auto/var(--rail) minmax(0,1fr) auto}
+		.words-screen :global(.play-header){grid-row:1 / -1}
+		.words-field{grid-area:1/2/-1/3}
+		.wheel-area{grid-area:1/3;justify-content:center;padding:18px max(18px,env(safe-area-inset-right)) 0 12px}
+		.wheel{width:min(34vw,46dvh,440px)}
+		.words-screen :global(.play-controls){grid-area:2/3;flex-direction:row;justify-content:space-between;align-items:flex-end;padding-inline:18px max(24px,env(safe-area-inset-right))}
 	}
 </style>
